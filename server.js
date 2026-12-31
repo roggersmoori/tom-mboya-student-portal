@@ -1,4 +1,5 @@
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const { createClient } = require('@supabase/supabase-js');
 
@@ -22,6 +23,14 @@ const supabaseAuth = createClient(supabaseUrl, supabaseSecretKey || supabasePubl
 
 app.get('/healthz', (req, res) => {
   res.status(200).send('ok');
+});
+
+app.get('/admin', (req, res) => {
+  const adminHtml = path.join(__dirname, 'public', 'admin.html');
+  if (fs.existsSync(adminHtml)) {
+    return res.sendFile(adminHtml);
+  }
+  return res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 app.post('/api/admin/login', async (req, res) => {
