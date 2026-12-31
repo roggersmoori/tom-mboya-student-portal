@@ -11,15 +11,47 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabasePublishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
+const supabaseSecretKey = (process.env.SUPABASE_SECRET_KEY || '').trim();
 
 if (!supabaseUrl || !supabasePublishableKey) {
   console.error('Missing required SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY environment variable.');
   process.exit(1);
 }
 
-const supabasePublic = createClient(supabaseUrl, supabasePublishableKey);
-const supabaseAuth = createClient(supabaseUrl, supabaseSecretKey || supabasePublishableKey);
+if (!supabaseSecretKey) {
+  console.error('WARNING: SUPABASE_SECRET_KEY is missing. RLS will block writes.');
+}
+
+function decodeJwtRole(token) {
+  try {
+    const parts = String(token || '').split('.');
+    if (parts.length !== 3) return 'non-jwt-key';
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    return payload.role || 'unknown';
+  } catch (_) {
+    return 'unreadable';
+  }
+}
+
+const supabasePublic = createClient(supabaseUrl, supabasePublishableKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const supabaseAuth = createClient(
+  supabaseUrl,
+  supabaseSecretKey || supabasePublishableKey,
+  { auth: { persistSession: false, autoRefreshToken: false } }
+);
+
+function requireServiceKey(res) {
+  if (!supabaseSecretKey) {
+    res.status(500).json({
+      error: 'SUPABASE_SECRET_KEY is not configured on Render. Add it in Environment and redeploy.',
+    });
+    return false;
+  }
+  return true;
+}
 
 app.get('/config.js', (req, res) => {
   res.type('application/javascript');
@@ -33,6 +65,15 @@ app.get('/config.js', (req, res) => {
 
 app.get('/healthz', (req, res) => {
   res.status(200).send('ok');
+});
+
+app.get('/api/diagnostics', (req, res) => {
+  res.json({
+    hasSecretKey: Boolean(supabaseSecretKey),
+    secretKeyPrefix: supabaseSecretKey ? supabaseSecretKey.slice(0, 10) : null,
+    secretKeyRole: supabaseSecretKey ? decodeJwtRole(supabaseSecretKey) : 'missing',
+    publishableKeyRole: decodeJwtRole(supabasePublishableKey),
+  });
 });
 
 app.get('/admin', (req, res) => {
@@ -117,6 +158,7 @@ app.get('/api/students/:admissionNo', async (req, res) => {
 });
 
 app.post('/api/students', async (req, res) => {
+  if (!requireServiceKey(res)) return;
   const b = req.body || {};
   const admission_no = String(b.admission_no || '').trim().toUpperCase();
   const full_name = String(b.full_name || '').trim();
@@ -154,6 +196,7 @@ app.post('/api/students', async (req, res) => {
 });
 
 app.patch('/api/students/:admissionNo', async (req, res) => {
+  if (!requireServiceKey(res)) return;
   const adm = decodeURIComponent(req.params.admissionNo).trim().toUpperCase();
   const allowed = [
     'full_name', 'password_hash', 'id_passport', 'gender', 'dob', 'phone',
@@ -180,6 +223,7 @@ app.patch('/api/students/:admissionNo', async (req, res) => {
 });
 
 app.delete('/api/students/:admissionNo', async (req, res) => {
+  if (!requireServiceKey(res)) return;
   const adm = decodeURIComponent(req.params.admissionNo).trim().toUpperCase();
   const { error } = await supabaseAuth.from('students').delete().eq('admission_no', adm);
   if (error) return res.status(400).json({ error: error.message });
@@ -188,6 +232,7 @@ app.delete('/api/students/:admissionNo', async (req, res) => {
 
 // --- PHOTO UPLOAD ---
 app.post('/api/students/:admissionNo/photo', async (req, res) => {
+  if (!requireServiceKey(res)) return;
   try {
     const adm = decodeURIComponent(req.params.admissionNo).trim().toUpperCase();
     const { fileName, mimeType, base64Data } = req.body || {};
@@ -229,6 +274,7 @@ app.get('/api/documents', async (req, res) => {
 });
 
 app.post('/api/documents', async (req, res) => {
+  if (!requireServiceKey(res)) return;
   try {
     const { file_name, file_url, fileName, mimeType, base64Data } = req.body || {};
     const cleanName = String(file_name || fileName || '').trim();
@@ -263,6 +309,7 @@ app.post('/api/documents', async (req, res) => {
 });
 
 app.delete('/api/documents/:id', async (req, res) => {
+  if (!requireServiceKey(res)) return;
   const { error } = await supabaseAuth.from('portal_documents').delete().eq('id', req.params.id);
   if (error) return res.status(400).json({ error: error.message });
   return res.json({ ok: true });
@@ -283,6 +330,7 @@ app.get('/api/portal-records', async (req, res) => {
 });
 
 app.post('/api/portal-records', async (req, res) => {
+  if (!requireServiceKey(res)) return;
   const b = req.body || {};
   const row = {
     student_admission_no: String(b.student_admission_no || '').trim().toUpperCase(),
@@ -300,6 +348,7 @@ app.post('/api/portal-records', async (req, res) => {
 });
 
 app.delete('/api/portal-records/:id', async (req, res) => {
+  if (!requireServiceKey(res)) return;
   const { error } = await supabaseAuth.from('portal_records').delete().eq('id', req.params.id);
   if (error) return res.status(400).json({ error: error.message });
   return res.json({ ok: true });
@@ -310,5 +359,9 @@ app.use((req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`TMU portal server running on port ${PORT}`);
+  console.log(
+    `TMU portal server running on port ${PORT} | secretRole=${
+      supabaseSecretKey ? decodeJwtRole(supabaseSecretKey) : 'MISSING'
+    }`
+  );
 });
