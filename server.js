@@ -21,6 +21,16 @@ if (!supabaseUrl || !supabasePublishableKey) {
 const supabasePublic = createClient(supabaseUrl, supabasePublishableKey);
 const supabaseAuth = createClient(supabaseUrl, supabaseSecretKey || supabasePublishableKey);
 
+app.get('/config.js', (req, res) => {
+  res.type('application/javascript');
+  res.send(
+    `window.TMU_CONFIG = ${JSON.stringify({
+      supabaseUrl,
+      supabaseKey: supabasePublishableKey,
+    })};`
+  );
+});
+
 app.get('/healthz', (req, res) => {
   res.status(200).send('ok');
 });
