@@ -14,13 +14,48 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, Arial, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; }
 
-    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #192958 0%, #233876 55%, #0f172a 100%); padding: 20px; }
-    .auth-card { background: #fff; width: 100%; max-width: 420px; border-radius: 10px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
-    .auth-header { background: var(--gold); color: #fff; padding: 22px 24px; text-align: center; }
-    .auth-body { padding: 24px; }
-    .auth-error { background: #fee2e2; color: #991b1b; padding: 9px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; display: none; }
-    .auth-switch { margin-top: 14px; text-align: center; font-size: 13px; }
-    .auth-switch a { color: var(--navy); font-weight: 600; text-decoration: none; }
+    /* LANDING LOGIN SCREEN */
+    .auth-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #d2d6de; padding: 20px;
+    }
+    .auth-card {
+      background: #ffffff; width: 100%; max-width: 440px; border-radius: 3px;
+      overflow: hidden; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+    .auth-header {
+      background: #005484; color: #ffffff; padding: 20px 24px 18px; text-align: center;
+    }
+    .auth-header h1 { font-size: 24px; font-weight: 400; margin-bottom: 14px; letter-spacing: 0.2px; }
+    .auth-logo-oval {
+      width: 112px; height: 58px; margin: 0 auto; background: #ffffff; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; padding: 4px 10px; overflow: hidden;
+    }
+    .auth-logo-oval img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .auth-body { padding: 24px 20px 20px; }
+    .auth-row { display: flex; align-items: center; margin-bottom: 16px; gap: 12px; }
+    .auth-row label { width: 82px; font-size: 13.5px; font-weight: 700; color: #111827; text-align: left; flex-shrink: 0; }
+    .auth-row input {
+      flex: 1; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 2px;
+      font-size: 14px; color: #1f2937; outline: none;
+    }
+    .auth-row input:focus { border-color: #005484; }
+    .auth-divider { border: none; border-top: 1px solid #eef0f3; margin: 18px 0 16px; }
+    .auth-actions { display: flex; align-items: center; justify-content: space-between; }
+    .btn-forgot {
+      background: #f39c12; color: #ffffff; padding: 9px 16px; border: none;
+      border-radius: 4px; font-size: 13.5px; font-weight: 500; cursor: pointer;
+    }
+    .btn-signin {
+      background: #00a65a; color: #ffffff; padding: 9px 18px; border: none;
+      border-radius: 4px; font-size: 13.5px; font-weight: 500; cursor: pointer;
+    }
+    .auth-error {
+      background: #fee2e2; color: #991b1b; padding: 9px 12px; border-radius: 4px;
+      font-size: 13px; margin-bottom: 14px; display: none;
+    }
+    .auth-switch { margin-top: 14px; text-align: center; font-size: 12px; }
+    .auth-switch a { color: #005484; font-weight: 600; text-decoration: none; }
 
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #374151; }
@@ -129,15 +164,30 @@
   <!-- STUDENT LOGIN -->
   <div id="studentLoginView" class="auth-wrap">
     <div class="auth-card">
-      <div class="auth-header"><h1>TMU Students Portal</h1><p>Sign in with your Admission Number & Password</p></div>
+      <div class="auth-header">
+        <h1>TMU Student Portal</h1>
+        <div class="auth-logo-oval">
+          <img src="/logo.png" alt="Tom Mboya University" onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=&quot;color:#005484;font-weight:800;font-size:13px;&quot;>TMU</span>';" />
+        </div>
+      </div>
       <div class="auth-body">
         <div id="stuLoginErr" class="auth-error"></div>
         <form id="studentLoginForm">
-          <div class="form-group"><label>Admission Number</label><input type="text" id="stuAdmInput" required style="text-transform:uppercase;" /></div>
-          <div class="form-group"><label>Password</label><input type="password" id="stuPassInput" required /></div>
-          <button type="submit" class="btn btn-gold btn-block">Login to Portal</button>
+          <div class="auth-row">
+            <label for="stuAdmInput">Username:</label>
+            <input type="text" id="stuAdmInput" placeholder="Username" required style="text-transform:uppercase;" />
+          </div>
+          <div class="auth-row">
+            <label for="stuPassInput">Password:</label>
+            <input type="password" id="stuPassInput" placeholder="Password" required />
+          </div>
+          <hr class="auth-divider" />
+          <div class="auth-actions">
+            <button type="button" class="btn-forgot" onclick="showToast('Contact the ICT Help Desk or Admin to reset your password.')">Forgot password?</button>
+            <button type="submit" class="btn-signin">Sign In</button>
+          </div>
         </form>
-        <div class="auth-switch"><a href="#admin" onclick="switchToAdmin(event)">Switch to Admin Portal →</a></div>
+        <div class="auth-switch"><a href="#admin" onclick="switchToAdmin(event)">Admin Login →</a></div>
       </div>
     </div>
   </div>
@@ -145,13 +195,27 @@
   <!-- ADMIN LOGIN -->
   <div id="adminLoginView" class="auth-wrap" style="display:none;">
     <div class="auth-card">
-      <div class="auth-header" style="background:var(--navy);"><h1>TMU Admin Portal</h1><p>Administrator Management Console</p></div>
+      <div class="auth-header" style="background:var(--navy);">
+        <h1>TMU Admin Portal</h1>
+        <div class="auth-logo-oval">
+          <img src="/logo.png" alt="Tom Mboya University" onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=&quot;color:#233876;font-weight:800;font-size:13px;&quot;>TMU</span>';" />
+        </div>
+      </div>
       <div class="auth-body">
         <div id="admLoginErr" class="auth-error"></div>
         <form id="adminLoginForm">
-          <div class="form-group"><label>Admin Username</label><input type="text" id="admUserInput" required /></div>
-          <div class="form-group"><label>Admin Password</label><input type="password" id="admPassInput" required /></div>
-          <button type="submit" class="btn btn-navy btn-block">Login as Admin</button>
+          <div class="auth-row">
+            <label for="admUserInput">Username:</label>
+            <input type="text" id="admUserInput" placeholder="Admin Username" required />
+          </div>
+          <div class="auth-row">
+            <label for="admPassInput">Password:</label>
+            <input type="password" id="admPassInput" placeholder="Admin Password" required />
+          </div>
+          <hr class="auth-divider" />
+          <div class="auth-actions" style="justify-content:flex-end;">
+            <button type="submit" class="btn btn-navy">Sign In</button>
+          </div>
         </form>
         <div class="auth-switch"><a href="#student" onclick="switchToStudent(event)">← Back to Student Portal</a></div>
       </div>
@@ -166,7 +230,7 @@
         <div class="brand" id="portalBrand">TMU Students Portal</div>
       </div>
       <div class="user-trigger" onclick="document.getElementById('profileDrop').classList.toggle('open')">
-        <img id="topAvatar" class="avatar-sm" src="https://via.placeholder.com/60x60.png?text=TMU" alt="Avatar" />
+        <img id="topAvatar" class="avatar-sm" src="/logo.png" alt="Avatar" />
         <span id="topWelcome">Welcome</span>
         <div id="profileDrop" class="profile-dropdown" onclick="event.stopPropagation()">
           <div class="pd-head"><div id="dropName">USER</div></div>
@@ -196,7 +260,7 @@
 <script>
   let currentUser = null, currentRole = null, activeAdminTab = 'students', cachedStudents = [];
   let catalogUnits = [], selectedRegUnits = [], registeredUnits = [], resitSelected = [];
-  const DEFAULT_PHOTO = 'https://via.placeholder.com/170x185.png?text=Student+Photo';
+  const DEFAULT_PHOTO = '/logo.png';
   const STAGES = ['Y1S1','Y1S2','Y2S1','Y2S2','Y3S1','Y3S2','Y4S1','Y4S2','Y4S3','Y4S4'];
 
   const MENU = [
@@ -299,13 +363,14 @@
       document.getElementById('portalBrand').textContent = 'TMU Admin Portal';
       document.getElementById('topWelcome').textContent = 'Admin: ' + currentUser.username;
       document.getElementById('dropName').textContent = currentUser.username;
+      document.getElementById('topAvatar').src = DEFAULT_PHOTO;
       buildAdminSidebar();
       renderAdminPanel(activeAdminTab);
     }
   }
 
   function buildStudentSidebar() {
-    let html = `<div class="sb-user"><img src="${currentUser.photo_url || DEFAULT_PHOTO}" /><div><div style="font-size:12px;font-weight:700;">${escapeHtml(currentUser.full_name)}</div><div style="font-size:11px;color:#86efac;">● Online</div></div></div>
+    let html = `<div class="sb-user"><img src="${escapeHtml(currentUser.photo_url || DEFAULT_PHOTO)}" /><div><div style="font-size:12px;font-weight:700;">${escapeHtml(currentUser.full_name)}</div><div style="font-size:11px;color:#86efac;">● Online</div></div></div>
       <div class="sb-section">Main Navigation</div><div class="nav-item active" onclick="renderStudentDashboard()"><span>Dashboard</span></div>`;
     MENU.forEach((m, i) => {
       if (!m.subs.length) html += `<div class="nav-item" onclick="handleStudentNav('${m.label}','${m.label}')"><span>${m.label}</span></div>`;
@@ -342,7 +407,7 @@
       </div>
       <div class="dash-grid">
         <div class="card"><div class="card-head">Student ID Photo</div><div class="card-body photo-box">
-          <img src="${currentUser.photo_url || DEFAULT_PHOTO}" />
+          <img src="${escapeHtml(currentUser.photo_url || DEFAULT_PHOTO)}" />
           <div><label class="btn btn-green btn-sm" style="cursor:pointer;">✎ Update Photo <input type="file" accept="image/*" style="display:none;" onchange="uploadPhoto(this)" /></label></div>
           <div style="font-weight:700;margin:10px 0;">${escapeHtml(currentUser.full_name)}</div>
           <div style="text-align:left;font-size:12.5px;border-top:1px solid #e5e7eb;padding-top:10px;">
@@ -377,10 +442,8 @@
     document.getElementById('breadcrumb').textContent = `Dashboard / ${sec} / ${sub}`;
     const mc = document.getElementById('mainContent');
     mc.innerHTML = `<div class="card"><div class="card-body">Loading ${escapeHtml(sub)}...</div></div>`;
-
     try {
       await refreshStudent().catch(() => {});
-
       if (sub === 'Register Units') return await renderUnitRegistration();
       if (sub === 'Exam Cards') return await renderExamCard();
       if (sub === 'Provisional Transcript') return await renderProvisionalTranscript();
@@ -399,7 +462,7 @@
       }
       mc.innerHTML = `<div class="card"><div class="card-head">${escapeHtml(sub)}</div><div class="card-body">Billed: Ksh. ${Number(currentUser.total_billed||0).toLocaleString()} | Paid: Ksh. ${Number(currentUser.total_paid||0).toLocaleString()} | Balance: Ksh. ${Number((currentUser.total_billed||0)-(currentUser.total_paid||0)).toLocaleString()}</div></div>`;
     } catch (err) {
-      mc.innerHTML = `<div class="card red-top"><div class="card-head">Could not load ${escapeHtml(sub)}</div><div class="card-body" style="color:var(--red);font-weight:600;">${escapeHtml(err.message)}<div style="margin-top:8px;color:#374151;font-weight:400;">If this mentions a missing relation/table, run the SQL tables in Supabase SQL Editor and redeploy.</div></div></div>`;
+      mc.innerHTML = `<div class="card red-top"><div class="card-head">Could not load ${escapeHtml(sub)}</div><div class="card-body" style="color:var(--red);font-weight:600;">${escapeHtml(err.message)}</div></div>`;
     }
   }
 
@@ -410,7 +473,6 @@
     showToast('Password updated!');
   }
 
-  // --- 1. UNIT REGISTRATION ---
   async function renderUnitRegistration() {
     const [uRes, rRes] = await Promise.all([
       apiJson('/api/units'),
@@ -419,7 +481,6 @@
     catalogUnits = uRes.units || [];
     registeredUnits = rRes.registrations || [];
     selectedRegUnits = [];
-
     document.getElementById('mainContent').innerHTML = `
       <div class="card green-top"><div class="card-head">Units Registration</div><div class="card-body">
         <div class="meta-grid">
@@ -436,9 +497,6 @@
             <option value="">All Added Stages</option>
             ${STAGES.map(s => `<option value="${s}" ${currentUser.stage===s?'selected':''}>${s}</option>`).join('')}
           </select>
-        </div>
-        <div style="background:#f8fafc;padding:10px;border-left:3px solid var(--gold);margin-bottom:10px;font-size:12.5px;">
-          <strong>UNITS TO REGISTER:</strong> Check units, click <em>Select Unit(s)</em>, then click <em>Submit Unit(s)</em>.
         </div>
         <div id="catalogGrid" class="unit-grid"></div>
         <button class="btn btn-green" onclick="stageSelectedUnits()">Select Unit(s)</button>
@@ -467,9 +525,7 @@
     const ids = [...document.querySelectorAll('.u-chk:checked')].map(el => el.value);
     selectedRegUnits = catalogUnits.filter(u => ids.includes(u.id));
     const box = document.getElementById('selectedUnitsBox');
-    if (!selectedRegUnits.length) {
-      box.className = 'banner-dark'; box.textContent = 'NO UNITS FOUND'; return;
-    }
+    if (!selectedRegUnits.length) { box.className = 'banner-dark'; box.textContent = 'NO UNITS FOUND'; return; }
     box.className = '';
     box.style.cssText = 'background:#dcfce7;color:#166534;padding:10px;border-radius:4px;margin:6px 0 10px;font-size:13px;';
     box.innerHTML = selectedRegUnits.map(u => `<strong>${escapeHtml(u.code)}</strong> - ${escapeHtml(u.description)}`).join(' | ');
@@ -478,23 +534,15 @@
   async function submitSelectedUnits() {
     if (!selectedRegUnits.length) return showToast('Click Select Unit(s) first.');
     const stage = document.getElementById('regStageSel').value || currentUser.stage || 'Y1S1';
-    await apiJson('/api/unit-registrations', {
-      method: 'POST',
-      body: JSON.stringify({ admission_no: currentUser.admission_no, semester: 'SEM 1 2026/2027', stage, units: selectedRegUnits })
-    });
+    await apiJson('/api/unit-registrations', { method: 'POST', body: JSON.stringify({ admission_no: currentUser.admission_no, semester: 'SEM 1 2026/2027', stage, units: selectedRegUnits }) });
     showToast('Units registered! Exam Card updated.');
     renderUnitRegistration();
   }
 
-  // --- 2. EXAM CARD (FEES CLEARED GATE) ---
   async function renderExamCard() {
     const bal = Number(currentUser.total_billed || 0) - Number(currentUser.total_paid || 0);
     if (bal > 0) {
-      document.getElementById('mainContent').innerHTML = `
-        <div class="card red-top"><div class="card-head">Examination Card Locked</div><div class="card-body">
-          <p style="color:var(--red);font-weight:700;margin-bottom:8px;">You must clear your fee balance before downloading or printing your Examination Card.</p>
-          <p>Current Balance: <strong>Ksh. ${bal.toLocaleString('en-KE', { minimumFractionDigits: 2 })}</strong></p>
-        </div></div>`;
+      document.getElementById('mainContent').innerHTML = `<div class="card red-top"><div class="card-head">Examination Card Locked</div><div class="card-body" style="color:var(--red);font-weight:700;">Clear your balance of Ksh. ${bal.toLocaleString('en-KE', { minimumFractionDigits: 2 })} to download/print your Exam Card.</div></div>`;
       return;
     }
     const { registrations = [] } = await apiJson('/api/unit-registrations?admission_no=' + encodeURIComponent(currentUser.admission_no));
@@ -502,7 +550,7 @@
       <div class="no-print" style="margin-bottom:12px;"><button class="btn btn-gold" onclick="window.print()">Print / Save Examination Card (PDF)</button></div>
       <div class="exam-sheet">
         <div class="exam-top">
-          <div style="width:72px;height:72px;border:2px solid var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--navy);">TMU</div>
+          <img src="/logo.png" alt="TMU" style="width:76px;height:76px;object-fit:contain;" />
           <div style="text-align:center;flex:1;">
             <div style="font-size:20px;font-weight:800;">TOM MBOYA UNIVERSITY</div>
             <div style="font-style:italic;font-size:13px;">Knowledge for sustainable innovation enterprise</div>
@@ -518,8 +566,7 @@
           <tr><td><strong>Stage:</strong></td><td>${escapeHtml(currentUser.stage || 'Y1S1')}</td></tr>
           <tr><td><strong>Semester:</strong></td><td>SEM 1 2026/2027</td></tr>
         </table>
-        <table class="exam-table">
-          <thead><tr><th>Course Code</th><th>Description</th><th style="width:150px;">Invigilator Sign</th></tr></thead>
+        <table class="exam-table"><thead><tr><th>Course Code</th><th>Description</th><th style="width:150px;">Invigilator Sign</th></tr></thead>
           <tbody>${registrations.map(r => `<tr><td>${escapeHtml(r.code)}</td><td>${escapeHtml(r.description)}</td><td></td></tr>`).join('') || '<tr><td colspan="3">No registered units yet.</td></tr>'}</tbody>
         </table>
         <div class="exam-important">
@@ -534,33 +581,26 @@
       </div>`;
   }
 
-  // --- 3. PROVISIONAL TRANSCRIPT ---
   async function renderProvisionalTranscript() {
     document.getElementById('mainContent').innerHTML = `
       <div class="card red-top"><div class="card-head">Provisional Transcript</div><div class="card-body">
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
           <label>Select Period:</label>
-          <select id="trPeriod" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:4px;">
-            <option value="2025/2026">2025/2026</option>
-            <option value="2026/2027">2026/2027</option>
-          </select>
+          <select id="trPeriod" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:4px;"><option value="2025/2026">2025/2026</option><option value="2026/2027">2026/2027</option></select>
           <button class="btn btn-green" onclick="loadTranscript()">View</button>
-          <span style="font-size:12px;font-weight:600;">*Select an Academic year to Display Results</span>
         </div>
-        <div id="transcriptBox" style="border:1px solid #cbd5e1;min-height:220px;padding:14px;"></div>
+        <div id="transcriptBox" style="border:1px solid #cbd5e1;min-height:200px;padding:14px;"></div>
       </div></div>`;
   }
 
   async function loadTranscript() {
     const period = document.getElementById('trPeriod').value;
     const { entries = [] } = await apiJson(`/api/transcript?admission_no=${encodeURIComponent(currentUser.admission_no)}&period=${encodeURIComponent(period)}&published_only=true`);
-    document.getElementById('transcriptBox').innerHTML = entries.length ? `
-      <table class="info-table"><thead><tr><th>Stage</th><th>Code</th><th>Description</th><th>Grade</th></tr></thead>
-      <tbody>${entries.map(e => `<tr><td>${escapeHtml(e.stage)}</td><td>${escapeHtml(e.code)}</td><td>${escapeHtml(e.description)}</td><td><strong>${escapeHtml(e.grade)}</strong></td></tr>`).join('')}</tbody></table>`
+    document.getElementById('transcriptBox').innerHTML = entries.length
+      ? `<table class="info-table"><thead><tr><th>Stage</th><th>Code</th><th>Description</th><th>Grade</th></tr></thead><tbody>${entries.map(e => `<tr><td>${escapeHtml(e.stage)}</td><td>${escapeHtml(e.code)}</td><td>${escapeHtml(e.description)}</td><td><strong>${escapeHtml(e.grade)}</strong></td></tr>`).join('')}</tbody></table>`
       : '<div style="color:#6b7280;">No published transcript entries for this period yet.</div>';
   }
 
-  // --- 4. RESIT EXAMS ---
   async function renderResitExams() {
     const [tRes, rRes] = await Promise.all([
       apiJson(`/api/transcript?admission_no=${encodeURIComponent(currentUser.admission_no)}&published_only=true`),
@@ -569,7 +609,6 @@
     const eligible = (tRes.entries || []).filter(e => ['E', '?', '!'].includes(String(e.grade || '').toUpperCase()));
     const resits = rRes.resits || [];
     resitSelected = [];
-
     document.getElementById('mainContent').innerHTML = `
       <div class="card gold-top"><div class="card-head">Apply for Resit (Ksh. 1,000 per unit)</div><div class="card-body">
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px;">
@@ -577,13 +616,11 @@
           <div class="form-group"><label>Semester:</label><select id="rsSem"><option>SEM 1</option><option>SEM 2</option></select></div>
           <div class="form-group"><label>Stage:</label><select id="rsStage">${STAGES.map(s => `<option ${currentUser.stage===s?'selected':''}>${s}</option>`).join('')}</select></div>
         </div>
-        <div style="font-weight:700;font-size:13px;margin-bottom:6px;">UNITS TO REGISTER (Grades E, ?, !):</div>
         <div id="rsEligible">${eligible.length ? eligible.map(e => `<label style="display:inline-flex;gap:6px;margin-right:16px;margin-bottom:8px;"><input type="checkbox" class="rs-chk" data-code="${escapeHtml(e.code)}" data-desc="${escapeHtml(e.description)}" data-grade="${escapeHtml(e.grade)}" /> ${escapeHtml(e.code)} - ${escapeHtml(e.description)} (<strong>${escapeHtml(e.grade)}</strong>)</label>`).join('') : '<span style="color:#6b7280;">No E, ?, or ! units found on your published transcript.</span>'}</div>
         <button class="btn btn-navy btn-sm" style="margin-top:8px;" onclick="selectResits()">Select Unit(s)</button>
-        <div id="rsSelectedBox" style="margin:12px 0;font-size:13px;color:var(--red);">For you to be registered, ensure you submit the units (Ksh. 1,000 per unit).</div>
+        <div id="rsSelectedBox" style="margin:12px 0;font-size:13px;color:var(--red);">Submit units to bill Ksh. 1,000 per unit.</div>
         <button class="btn btn-navy btn-sm" onclick="submitResits()">Submit Unit(s)</button>
-        <div style="font-weight:700;font-size:13px;margin:18px 0 8px;">REGISTERED UNITS:</div>
-        <table class="info-table"><thead><tr><th>Year</th><th>Semester</th><th>Code</th><th>Grade</th><th>Fee</th><th>Status</th></tr></thead>
+        <table class="info-table" style="margin-top:16px;"><thead><tr><th>Year</th><th>Semester</th><th>Code</th><th>Grade</th><th>Fee</th><th>Status</th></tr></thead>
           <tbody>${resits.map(r => `<tr><td>${escapeHtml(r.academic_year)}</td><td>${escapeHtml(r.semester)}</td><td>${escapeHtml(r.code)}</td><td>${escapeHtml(r.original_grade)}</td><td>Ksh. ${Number(r.fee_charged||1000).toLocaleString()}</td><td>${escapeHtml(r.status)}</td></tr>`).join('') || '<tr><td colspan="6">No resit registrations yet.</td></tr>'}</tbody>
         </table>
       </div></div>`;
@@ -591,247 +628,129 @@
 
   function selectResits() {
     resitSelected = [...document.querySelectorAll('.rs-chk:checked')].map(el => ({ code: el.dataset.code, description: el.dataset.desc, grade: el.dataset.grade }));
-    document.getElementById('rsSelectedBox').innerHTML = resitSelected.length
-      ? `Selected ${resitSelected.length} unit(s) — Fee: <strong>Ksh. ${(resitSelected.length * 1000).toLocaleString()}</strong> (auto-added to fees; excess paid credit deducted first).`
-      : 'Select at least one unit.';
+    document.getElementById('rsSelectedBox').innerHTML = resitSelected.length ? `Selected ${resitSelected.length} unit(s) — Fee: <strong>Ksh. ${(resitSelected.length * 1000).toLocaleString()}</strong>` : 'Select at least one unit.';
   }
 
   async function submitResits() {
     if (!resitSelected.length) return showToast('Click Select Unit(s) first.');
-    const res = await apiJson('/api/resits', {
-      method: 'POST',
-      body: JSON.stringify({
-        admission_no: currentUser.admission_no,
-        academic_year: document.getElementById('rsYear').value,
-        semester: document.getElementById('rsSem').value,
-        stage: document.getElementById('rsStage').value,
-        units: resitSelected,
-      })
-    });
+    const res = await apiJson('/api/resits', { method: 'POST', body: JSON.stringify({ admission_no: currentUser.admission_no, academic_year: document.getElementById('rsYear').value, semester: document.getElementById('rsSem').value, stage: document.getElementById('rsStage').value, units: resitSelected }) });
     currentUser = res.student;
     sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'student', user: currentUser }));
-    showToast(`Resit registered! +Ksh. ${res.fee_added} billed (Ksh. ${res.absorbed_from_overpayment} from overpayment).`);
+    showToast(`Resit registered! +Ksh. ${res.fee_added} billed.`);
     renderResitExams();
   }
 
-  // --- 5. HELP DESK ---
   async function renderHelpDesk() {
     const { tickets = [] } = await apiJson('/api/helpdesk?admission_no=' + encodeURIComponent(currentUser.admission_no));
-    document.getElementById('mainContent').innerHTML = `
-      <div class="card"><div class="card-head"><span>My Issues List</span><button class="btn btn-green btn-sm" onclick="openRaiseIssue()">Raise an Issue</button></div>
-        <table class="info-table"><thead><tr><th>Ticket No</th><th>Issue</th><th>Date Raised</th><th>Assigned To</th><th>Status</th><th>Resolution</th><th>Holding Reason</th></tr></thead>
-          <tbody>${tickets.map(t => `<tr><td>${escapeHtml(t.ticket_no)}</td><td>${escapeHtml(t.issue)}</td><td>${new Date(t.created_at).toLocaleString()}</td><td>${escapeHtml(t.assigned_to||'')}</td><td>${escapeHtml(t.status)}</td><td>${escapeHtml(t.resolution||'')}</td><td>${escapeHtml(t.holding_reason||'')}</td></tr>`).join('') || '<tr><td colspan="7">No issues raised.</td></tr>'}</tbody>
-        </table>
-      </div>`;
+    document.getElementById('mainContent').innerHTML = `<div class="card"><div class="card-head"><span>My Issues List</span><button class="btn btn-green btn-sm" onclick="openRaiseIssue()">Raise an Issue</button></div>
+      <table class="info-table"><thead><tr><th>Ticket No</th><th>Issue</th><th>Date Raised</th><th>Assigned To</th><th>Status</th><th>Resolution</th><th>Holding Reason</th></tr></thead>
+      <tbody>${tickets.map(t => `<tr><td>${escapeHtml(t.ticket_no)}</td><td>${escapeHtml(t.issue)}</td><td>${new Date(t.created_at).toLocaleString()}</td><td>${escapeHtml(t.assigned_to||'')}</td><td>${escapeHtml(t.status)}</td><td>${escapeHtml(t.resolution||'')}</td><td>${escapeHtml(t.holding_reason||'')}</td></tr>`).join('') || '<tr><td colspan="7">No issues raised.</td></tr>'}</tbody></table></div>`;
   }
 
-  function openRaiseIssue() {
-    openModal('Raise an Issue', `<div class="form-group"><label>Describe your issue</label><textarea id="hdIssue" rows="4" required></textarea></div>`,
-      `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-green" onclick="submitIssue()">Submit Ticket</button>`);
-  }
-  async function submitIssue() {
-    const issue = document.getElementById('hdIssue').value.trim();
-    if (!issue) return showToast('Enter issue');
-    await apiJson('/api/helpdesk', { method: 'POST', body: JSON.stringify({ admission_no: currentUser.admission_no, student_name: currentUser.full_name, issue }) });
-    closeModal(); showToast('Ticket raised!'); renderHelpDesk();
-  }
+  function openRaiseIssue() { openModal('Raise an Issue', `<div class="form-group"><label>Describe your issue</label><textarea id="hdIssue" rows="4" required></textarea></div>`, `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-green" onclick="submitIssue()">Submit Ticket</button>`); }
+  async function submitIssue() { const issue = document.getElementById('hdIssue').value.trim(); if (!issue) return showToast('Enter issue'); await apiJson('/api/helpdesk', { method: 'POST', body: JSON.stringify({ admission_no: currentUser.admission_no, student_name: currentUser.full_name, issue }) }); closeModal(); renderHelpDesk(); }
 
-  // --- 6. DOWNLOADS ---
   async function renderDownloads() {
     const { documents = [] } = await apiJson('/api/documents');
-    document.getElementById('mainContent').innerHTML = `
-      <div class="card"><div class="card-head">TMU Students Documents</div>
-        <table class="info-table"><thead><tr><th style="width:50px;">#</th><th>File Name</th><th style="width:120px;"></th></tr></thead>
-          <tbody>${documents.map((d, i) => `<tr><td>${i+1}.</td><td>${escapeHtml(d.file_name)}</td><td style="text-align:right;"><a class="btn btn-gold btn-sm" href="${escapeHtml(d.file_url)}" target="_blank">Download</a></td></tr>`).join('') || '<tr><td colspan="3">No documents available.</td></tr>'}</tbody>
-        </table>
-      </div>`;
+    document.getElementById('mainContent').innerHTML = `<div class="card"><div class="card-head">TMU Students Documents</div>
+      <table class="info-table"><thead><tr><th style="width:50px;">#</th><th>File Name</th><th style="width:120px;"></th></tr></thead>
+      <tbody>${documents.map((d, i) => `<tr><td>${i+1}.</td><td>${escapeHtml(d.file_name)}</td><td style="text-align:right;"><a class="btn btn-gold btn-sm" href="${escapeHtml(d.file_url)}" target="_blank">Download</a></td></tr>`).join('') || '<tr><td colspan="3">No documents available.</td></tr>'}</tbody></table></div>`;
   }
 
-  // --- 7. REQUESTS ---
   async function renderDeferment() {
     const { requests = [] } = await apiJson(`/api/requests?admission_no=${encodeURIComponent(currentUser.admission_no)}&type=deferment`);
-    document.getElementById('mainContent').innerHTML = `
-      <div class="card"><div class="card-head">Apply for Deferment</div><div class="card-body">
-        <div class="form-group"><label>Reason:</label><textarea id="defReason" rows="3" style="border-color:var(--gold);"></textarea></div>
-        <button class="btn btn-green" onclick="submitSimpleReq('deferment', { reason: document.getElementById('defReason').value.trim() }, renderDeferment)">Submit Application</button>
-      </div></div>
-      <div class="card"><div class="card-head">My Deferment Applications</div><div class="card-body">
-        ${requests.length ? `<table class="info-table"><thead><tr><th>Ref</th><th>Reason</th><th>Status</th><th>Admin Note</th></tr></thead><tbody>${requests.map(r => `<tr><td>${escapeHtml(r.request_no)}</td><td>${escapeHtml(r.details?.reason||'')}</td><td><strong>${escapeHtml(r.status)}</strong></td><td>${escapeHtml(r.admin_note||'')}</td></tr>`).join('')}</tbody></table>` : '<div style="color:var(--red);">No applications found</div>'}
-      </div></div>`;
+    document.getElementById('mainContent').innerHTML = `<div class="card"><div class="card-head">Apply for Deferment</div><div class="card-body"><div class="form-group"><label>Reason:</label><textarea id="defReason" rows="3" style="border-color:var(--gold);"></textarea></div><button class="btn btn-green" onclick="submitSimpleReq('deferment', { reason: document.getElementById('defReason').value.trim() }, renderDeferment)">Submit Application</button></div></div>
+      <div class="card"><div class="card-head">My Deferment Applications</div><div class="card-body">${requests.length ? `<table class="info-table"><thead><tr><th>Ref</th><th>Reason</th><th>Status</th><th>Admin Note</th></tr></thead><tbody>${requests.map(r => `<tr><td>${escapeHtml(r.request_no)}</td><td>${escapeHtml(r.details?.reason||'')}</td><td><strong>${escapeHtml(r.status)}</strong></td><td>${escapeHtml(r.admin_note||'')}</td></tr>`).join('')}</tbody></table>` : '<div style="color:var(--red);">No applications found</div>'}</div></div>`;
   }
 
   async function renderCertificateRequest() {
     const { requests = [] } = await apiJson(`/api/requests?admission_no=${encodeURIComponent(currentUser.admission_no)}&type=certificate`);
-    document.getElementById('mainContent').innerHTML = `
-      <div class="card"><div class="card-head" style="background:#2563eb;color:#fff;">Student Details — Certificate Request</div><div class="card-body">
-        <div class="meta-grid">
-          <div><strong>Student No:</strong> ${escapeHtml(currentUser.admission_no)}</div>
-          <div><strong>Student Name:</strong> ${escapeHtml(currentUser.full_name)}</div>
-          <div><strong>Programme:</strong> ${escapeHtml(currentUser.programme || '')}</div>
-          <div><strong>School:</strong> FEDU</div>
-        </div>
-        <div style="text-align:center;"><button class="btn btn-green" onclick="submitSimpleReq('certificate', {}, renderCertificateRequest)">Submit Request</button></div>
-      </div></div>
-      <div class="card"><div class="card-head">My Requests</div><table class="info-table"><thead><tr><th>Request No</th><th>Status</th><th>Date Requested</th><th>Certificate Issued</th></tr></thead>
-        <tbody>${requests.map(r => `<tr><td>${escapeHtml(r.request_no)}</td><td>${escapeHtml(r.status)}</td><td>${new Date(r.created_at).toLocaleDateString()}</td><td>${r.status==='Approved'?'Yes':'Pending'}</td></tr>`).join('') || '<tr><td colspan="4">No requests yet.</td></tr>'}</tbody></table></div>`;
+    document.getElementById('mainContent').innerHTML = `<div class="card"><div class="card-head" style="background:#2563eb;color:#fff;">Student Details — Certificate Request</div><div class="card-body"><div class="meta-grid"><div><strong>Student No:</strong> ${escapeHtml(currentUser.admission_no)}</div><div><strong>Student Name:</strong> ${escapeHtml(currentUser.full_name)}</div><div><strong>Programme:</strong> ${escapeHtml(currentUser.programme || '')}</div><div><strong>School:</strong> FEDU</div></div><div style="text-align:center;"><button class="btn btn-green" onclick="submitSimpleReq('certificate', {}, renderCertificateRequest)">Submit Request</button></div></div></div>
+      <div class="card"><div class="card-head">My Requests</div><table class="info-table"><thead><tr><th>Request No</th><th>Status</th><th>Date Requested</th><th>Certificate Issued</th></tr></thead><tbody>${requests.map(r => `<tr><td>${escapeHtml(r.request_no)}</td><td>${escapeHtml(r.status)}</td><td>${new Date(r.created_at).toLocaleDateString()}</td><td>${r.status==='Approved'?'Yes':'Pending'}</td></tr>`).join('') || '<tr><td colspan="4">No requests yet.</td></tr>'}</tbody></table></div>`;
   }
 
   async function renderCourseTransfer() {
     const { requests = [] } = await apiJson(`/api/requests?admission_no=${encodeURIComponent(currentUser.admission_no)}&type=course_transfer`);
-    document.getElementById('mainContent').innerHTML = `
-      <div class="card green-top"><div class="card-head">Inter-School Transfer Form</div><div class="card-body">
-        <div class="form-group"><label>CURRENT PROGRAMME:</label><input readonly value="${escapeHtml(currentUser.programme || '')}" /></div>
-        <div class="form-group"><label>NEW PROGRAMME:</label><select id="ctNewProg"><option>ACCOUNTING TECHNICAL DIPLOMA</option><option>BACHELOR OF SCIENCE IN MEDICAL LABORATORY SCIENCES</option><option>BACHELOR OF ECONOMICS AND FINANCE</option></select></div>
-        <div class="form-group"><label>REASON:</label><textarea id="ctReason" rows="3"></textarea></div>
-        <div class="req-box">REQUIREMENTS FOR TRANSFERRING TO THIS COURSE</div>
-        <div class="form-group"><label>Attach KCSE/Transcript</label><div class="dropzone"><input type="file" id="ctFile" /><span>Drag and drop your file here or click to browse</span></div></div>
-        <div style="text-align:right;"><button class="btn btn-green" onclick="submitCourseTransfer()">SUBMIT APPLICATION</button></div>
-      </div></div>
-      <div class="card"><div class="card-head">MY APPLICATION(S) HISTORY</div><div class="card-body">
-        ${requests.length ? `<table class="info-table"><thead><tr><th>Ref</th><th>New Programme</th><th>Status</th><th>Document</th></tr></thead><tbody>${requests.map(r => `<tr><td>${escapeHtml(r.request_no)}</td><td>${escapeHtml(r.details?.new_programme||'')}</td><td>${escapeHtml(r.status)}</td><td>${r.details?.attachment_url?`<a href="${escapeHtml(r.details.attachment_url)}" target="_blank">View</a>`:''}</td></tr>`).join('')}</tbody></table>` : '<div class="banner-red">NO RECORDS FOUND</div>'}
-      </div></div>`;
+    document.getElementById('mainContent').innerHTML = `<div class="card green-top"><div class="card-head">Inter-School Transfer Form</div><div class="card-body"><div class="form-group"><label>CURRENT PROGRAMME:</label><input readonly value="${escapeHtml(currentUser.programme || '')}" /></div><div class="form-group"><label>NEW PROGRAMME:</label><select id="ctNewProg"><option>ACCOUNTING TECHNICAL DIPLOMA</option><option>BACHELOR OF SCIENCE IN MEDICAL LABORATORY SCIENCES</option><option>BACHELOR OF ECONOMICS AND FINANCE</option></select></div><div class="form-group"><label>REASON:</label><textarea id="ctReason" rows="3"></textarea></div><div class="req-box">REQUIREMENTS FOR TRANSFERRING TO THIS COURSE</div><div class="form-group"><label>Attach KCSE/Transcript</label><div class="dropzone"><input type="file" id="ctFile" /><span>Drag and drop your file here or click to browse</span></div></div><div style="text-align:right;"><button class="btn btn-green" onclick="submitCourseTransfer()">SUBMIT APPLICATION</button></div></div></div>
+      <div class="card"><div class="card-head">MY APPLICATION(S) HISTORY</div><div class="card-body">${requests.length ? `<table class="info-table"><thead><tr><th>Ref</th><th>New Programme</th><th>Status</th><th>Document</th></tr></thead><tbody>${requests.map(r => `<tr><td>${escapeHtml(r.request_no)}</td><td>${escapeHtml(r.details?.new_programme||'')}</td><td>${escapeHtml(r.status)}</td><td>${r.details?.attachment_url?`<a href="${escapeHtml(r.details.attachment_url)}" target="_blank">View</a>`:''}</td></tr>`).join('')}</tbody></table>` : '<div class="banner-red">NO RECORDS FOUND</div>'}</div></div>`;
   }
 
   async function submitCourseTransfer() {
-    const new_programme = document.getElementById('ctNewProg').value;
-    const reason = document.getElementById('ctReason').value.trim();
-    const file = document.getElementById('ctFile').files[0];
+    const new_programme = document.getElementById('ctNewProg').value, reason = document.getElementById('ctReason').value.trim(), file = document.getElementById('ctFile').files[0];
     const details = { new_programme, reason };
     if (file) { details.fileName = file.name; details.mimeType = file.type; details.base64Data = await fileToBase64(file); }
     await submitSimpleReq('course_transfer', details, renderCourseTransfer);
   }
 
   async function renderStageGatedRequest(type, title, allowedStages) {
-    const stage = String(currentUser.stage || '').toUpperCase();
-    const bal = Number(currentUser.total_billed || 0) - Number(currentUser.total_paid || 0);
-    if (!allowedStages.includes(stage)) {
-      document.getElementById('mainContent').innerHTML = `<div class="card red-top"><div class="card-head">${escapeHtml(title)}</div><div class="card-body" style="color:var(--red);font-weight:700;">Access restricted: Only ${allowedStages.join(', ')} students can access ${escapeHtml(title)}. Your stage is ${escapeHtml(stage)}.</div></div>`;
-      return;
-    }
-    if (bal > 0) {
-      document.getElementById('mainContent').innerHTML = `<div class="card red-top"><div class="card-head">${escapeHtml(title)}</div><div class="card-body" style="color:var(--red);font-weight:700;">Fee clearance required: Clear your balance of Ksh. ${bal.toLocaleString()} before applying.</div></div>`;
-      return;
-    }
+    const stage = String(currentUser.stage || '').toUpperCase(), bal = Number(currentUser.total_billed || 0) - Number(currentUser.total_paid || 0);
+    if (!allowedStages.includes(stage)) { document.getElementById('mainContent').innerHTML = `<div class="card red-top"><div class="card-head">${escapeHtml(title)}</div><div class="card-body" style="color:var(--red);font-weight:700;">Restricted to ${allowedStages.join(', ')}. Your stage: ${escapeHtml(stage)}.</div></div>`; return; }
+    if (bal > 0) { document.getElementById('mainContent').innerHTML = `<div class="card red-top"><div class="card-head">${escapeHtml(title)}</div><div class="card-body" style="color:var(--red);font-weight:700;">Clear your balance of Ksh. ${bal.toLocaleString()} first.</div></div>`; return; }
     const { requests = [] } = await apiJson(`/api/requests?admission_no=${encodeURIComponent(currentUser.admission_no)}&type=${type}`);
-    document.getElementById('mainContent').innerHTML = `
-      <div class="card green-top"><div class="card-head">${escapeHtml(title)}</div><div class="card-body">
-        <p style="margin-bottom:12px;">Stage: <strong>${escapeHtml(stage)}</strong> | Fees: <strong>Cleared</strong></p>
-        <button class="btn btn-green" onclick="submitSimpleReq('${type}', {}, () => renderStageGatedRequest('${type}','${title}',${JSON.stringify(allowedStages)}))">Submit Application</button>
-      </div></div>
+    document.getElementById('mainContent').innerHTML = `<div class="card green-top"><div class="card-head">${escapeHtml(title)}</div><div class="card-body"><button class="btn btn-green" onclick="submitSimpleReq('${type}', {}, () => renderStageGatedRequest('${type}','${title}',${JSON.stringify(allowedStages)}))">Submit Application</button></div></div>
       <div class="card"><div class="card-head">My Submissions</div><table class="info-table"><thead><tr><th>Ref</th><th>Status</th><th>Admin Note</th></tr></thead><tbody>${requests.map(r => `<tr><td>${escapeHtml(r.request_no)}</td><td>${escapeHtml(r.status)}</td><td>${escapeHtml(r.admin_note||'')}</td></tr>`).join('') || '<tr><td colspan="3">None yet.</td></tr>'}</tbody></table></div>`;
   }
 
   async function renderAttachment() {
-    const stage = String(currentUser.stage || '').toUpperCase();
-    const allowed = ['Y2S1','Y2S2','Y3S1','Y3S2','Y4S1','Y4S2'];
-    if (!allowed.includes(stage)) {
-      document.getElementById('mainContent').innerHTML = `<div class="card red-top"><div class="card-head">Attachment</div><div class="card-body" style="color:var(--red);font-weight:700;">Attachment is only open for Y2S1 through Y4S2 students.</div></div>`;
-      return;
-    }
-    const prog = String(currentUser.programme || '').toLowerCase();
-    const isMed = prog.includes('medical') || prog.includes('lab') || prog.includes('science');
+    const stage = String(currentUser.stage || '').toUpperCase(), allowed = ['Y2S1','Y2S2','Y3S1','Y3S2','Y4S1','Y4S2'];
+    if (!allowed.includes(stage)) { document.getElementById('mainContent').innerHTML = `<div class="card red-top"><div class="card-head">Attachment</div><div class="card-body" style="color:var(--red);font-weight:700;">Attachment is only open for Y2S1 through Y4S2 students.</div></div>`; return; }
+    const prog = String(currentUser.programme || '').toLowerCase(), isMed = prog.includes('medical') || prog.includes('lab') || prog.includes('science');
     const label = isMed ? 'Industrial Practice (Medical Lab / Science)' : (stage === 'Y2S1' || stage === 'Y2S2') ? 'Practicum (Education)' : 'Teaching Practice (Education)';
     const { requests = [] } = await apiJson(`/api/requests?admission_no=${encodeURIComponent(currentUser.admission_no)}&type=attachment`);
-
-    document.getElementById('mainContent').innerHTML = `
-      <div class="card green-top"><div class="card-head">${escapeHtml(label)}</div><div class="card-body">
-        <div class="form-group"><label>Placement / Station / Hospital</label><input id="attStation" placeholder="e.g. Homa Bay County Referral Hospital / School" /></div>
-        <button class="btn btn-green" onclick="submitSimpleReq('attachment', { category: '${label}', station: document.getElementById('attStation').value.trim() }, renderAttachment)">Apply for Attachment</button>
-      </div></div>
+    document.getElementById('mainContent').innerHTML = `<div class="card green-top"><div class="card-head">${escapeHtml(label)}</div><div class="card-body"><div class="form-group"><label>Placement / Station / Hospital</label><input id="attStation" /></div><button class="btn btn-green" onclick="submitSimpleReq('attachment', { category: '${label}', station: document.getElementById('attStation').value.trim() }, renderAttachment)">Apply for Attachment</button></div></div>
       <div class="card"><div class="card-head">My Attachment Applications</div><table class="info-table"><thead><tr><th>Ref</th><th>Category</th><th>Station</th><th>Status</th></tr></thead><tbody>${requests.map(r => `<tr><td>${escapeHtml(r.request_no)}</td><td>${escapeHtml(r.details?.category||'')}</td><td>${escapeHtml(r.details?.station||'')}</td><td>${escapeHtml(r.status)}</td></tr>`).join('') || '<tr><td colspan="4">None yet.</td></tr>'}</tbody></table></div>`;
   }
 
   async function submitSimpleReq(request_type, details, reloadFn) {
     await apiJson('/api/requests', { method: 'POST', body: JSON.stringify({ admission_no: currentUser.admission_no, student_name: currentUser.full_name, programme: currentUser.programme, stage: currentUser.stage, request_type, details }) });
-    showToast('Application submitted!');
-    reloadFn();
+    showToast('Application submitted!'); reloadFn();
   }
 
-  // --- ADMIN PANEL ---
   async function renderAdminPanel(tab) {
-    activeAdminTab = tab;
-    buildAdminSidebar();
+    activeAdminTab = tab; buildAdminSidebar();
     const mc = document.getElementById('mainContent');
     document.getElementById('pageTitle').textContent = 'Admin Management Console';
     document.getElementById('breadcrumb').textContent = 'Admin / ' + tab;
     mc.innerHTML = `<div class="card"><div class="card-body">Loading ${escapeHtml(tab)}...</div></div>`;
-
     try {
       if (tab === 'students') {
-        const { students = [] } = await apiJson('/api/students');
-        cachedStudents = students;
-        mc.innerHTML = `<div class="card"><div class="card-head"><span>Students (${students.length})</span><button class="btn btn-navy btn-sm" onclick="openStudentModal(null)">+ Register Student</button></div>
-          <table class="info-table"><thead><tr><th>Adm No</th><th>Name</th><th>Programme</th><th>Stage</th><th>Billed</th><th>Paid</th><th>Actions</th></tr></thead>
-          <tbody>${students.map((s, i) => `<tr><td><strong>${escapeHtml(s.admission_no)}</strong></td><td>${escapeHtml(s.full_name)}</td><td>${escapeHtml(s.programme||'')}</td><td>${escapeHtml(s.stage||'')}</td><td>${Number(s.total_billed||0).toLocaleString()}</td><td>${Number(s.total_paid||0).toLocaleString()}</td><td><button class="btn btn-gold btn-sm" onclick="openStudentModal(${i})">Edit</button> <button class="btn btn-red btn-sm" onclick="deleteStudent('${escapeHtml(s.admission_no)}')">Del</button></td></tr>`).join('')}</tbody></table></div>`;
+        const { students = [] } = await apiJson('/api/students'); cachedStudents = students;
+        mc.innerHTML = `<div class="card"><div class="card-head"><span>Students (${students.length})</span><button class="btn btn-navy btn-sm" onclick="openStudentModal(null)">+ Register Student</button></div><table class="info-table"><thead><tr><th>Adm No</th><th>Name</th><th>Programme</th><th>Stage</th><th>Billed</th><th>Paid</th><th>Actions</th></tr></thead><tbody>${students.map((s, i) => `<tr><td><strong>${escapeHtml(s.admission_no)}</strong></td><td>${escapeHtml(s.full_name)}</td><td>${escapeHtml(s.programme||'')}</td><td>${escapeHtml(s.stage||'')}</td><td>${Number(s.total_billed||0).toLocaleString()}</td><td>${Number(s.total_paid||0).toLocaleString()}</td><td><button class="btn btn-gold btn-sm" onclick="openStudentModal(${i})">Edit</button> <button class="btn btn-red btn-sm" onclick="deleteStudent('${escapeHtml(s.admission_no)}')">Del</button></td></tr>`).join('')}</tbody></table></div>`;
       } else if (tab === 'units') {
         const { units = [] } = await apiJson('/api/units');
-        mc.innerHTML = `<div class="card"><div class="card-head">Add Unit to Catalog</div><div class="card-body"><div class="grid-2">
-          <div class="form-group"><label>Code</label><input id="uCode" placeholder="AEN 201" /></div>
-          <div class="form-group"><label>Description</label><input id="uDesc" placeholder="Introduction to English Phonetics" /></div>
-          <div class="form-group"><label>Stage</label><select id="uStage">${STAGES.map(s=>`<option>${s}</option>`).join('')}</select></div>
-          <div class="form-group"><label>Semester</label><input id="uSem" value="SEM 1 2026/2027" /></div>
-        </div><button class="btn btn-navy" onclick="addCatalogUnit()">Add Unit</button></div></div>
-        <div class="card"><div class="card-head">Units</div><table class="info-table"><thead><tr><th>Code</th><th>Description</th><th>Stage</th><th>Semester</th><th></th></tr></thead><tbody>${units.map(u=>`<tr><td>${escapeHtml(u.code)}</td><td>${escapeHtml(u.description)}</td><td>${escapeHtml(u.stage)}</td><td>${escapeHtml(u.semester)}</td><td><button class="btn btn-red btn-sm" onclick="delUnit('${u.id}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`;
+        mc.innerHTML = `<div class="card"><div class="card-head">Add Unit to Catalog</div><div class="card-body"><div class="grid-2"><div class="form-group"><label>Code</label><input id="uCode" /></div><div class="form-group"><label>Description</label><input id="uDesc" /></div><div class="form-group"><label>Stage</label><select id="uStage">${STAGES.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="form-group"><label>Semester</label><input id="uSem" value="SEM 1 2026/2027" /></div></div><button class="btn btn-navy" onclick="addCatalogUnit()">Add Unit</button></div></div><div class="card"><div class="card-head">Units</div><table class="info-table"><tbody>${units.map(u=>`<tr><td>${escapeHtml(u.code)}</td><td>${escapeHtml(u.description)}</td><td>${escapeHtml(u.stage)}</td><td><button class="btn btn-red btn-sm" onclick="delUnit('${u.id}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`;
       } else if (tab === 'transcripts') {
         const { entries = [] } = await apiJson('/api/transcript');
-        mc.innerHTML = `<div class="card"><div class="card-head">Post Provisional Transcript Grade</div><div class="card-body"><div class="grid-2">
-          <div class="form-group"><label>Admission No</label><input id="tAdm" placeholder="SED/AR/01017/025" /></div>
-          <div class="form-group"><label>Period</label><input id="tPeriod" value="2025/2026" /></div>
-          <div class="form-group"><label>Stage</label><select id="tStage">${STAGES.map(s=>`<option>${s}</option>`).join('')}</select></div>
-          <div class="form-group"><label>Code</label><input id="tCode" placeholder="CIT 205" /></div>
-          <div class="form-group"><label>Description</label><input id="tDesc" placeholder="Computer Networks" /></div>
-          <div class="form-group"><label>Grade (A, B, C, D, E, ?, !)</label><input id="tGrade" placeholder="E" /></div>
-        </div><button class="btn btn-gold" onclick="addTranscript()">Save & Publish Transcript</button></div></div>
-        <div class="card"><div class="card-head">Transcript Entries</div><table class="info-table"><thead><tr><th>Adm</th><th>Period</th><th>Code</th><th>Grade</th><th>Published</th><th>Action</th></tr></thead><tbody>${entries.map(e=>`<tr><td>${escapeHtml(e.admission_no)}</td><td>${escapeHtml(e.period)}</td><td>${escapeHtml(e.code)}</td><td><strong>${escapeHtml(e.grade)}</strong></td><td>${e.published?'Yes':'Draft'}</td><td><button class="btn btn-green btn-sm" onclick="togglePub('${e.id}',${!e.published})">${e.published?'Unpublish':'Publish'}</button></td></tr>`).join('')}</tbody></table></div>`;
+        mc.innerHTML = `<div class="card"><div class="card-head">Post Provisional Transcript Grade</div><div class="card-body"><div class="grid-2"><div class="form-group"><label>Admission No</label><input id="tAdm" /></div><div class="form-group"><label>Period</label><input id="tPeriod" value="2025/2026" /></div><div class="form-group"><label>Stage</label><select id="tStage">${STAGES.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="form-group"><label>Code</label><input id="tCode" /></div><div class="form-group"><label>Description</label><input id="tDesc" /></div><div class="form-group"><label>Grade</label><input id="tGrade" placeholder="E" /></div></div><button class="btn btn-gold" onclick="addTranscript()">Save & Publish Transcript</button></div></div><div class="card"><div class="card-head">Transcript Entries</div><table class="info-table"><tbody>${entries.map(e=>`<tr><td>${escapeHtml(e.admission_no)}</td><td>${escapeHtml(e.period)}</td><td>${escapeHtml(e.code)}</td><td><strong>${escapeHtml(e.grade)}</strong></td><td><button class="btn btn-green btn-sm" onclick="togglePub('${e.id}',${!e.published})">${e.published?'Unpublish':'Publish'}</button></td></tr>`).join('')}</tbody></table></div>`;
       } else if (tab === 'requests') {
         const { requests = [] } = await apiJson('/api/requests');
-        mc.innerHTML = `<div class="card"><div class="card-head">Student Requests</div><table class="info-table"><thead><tr><th>Ref</th><th>Student</th><th>Type</th><th>Stage</th><th>Details</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody>${requests.map(r=>`<tr><td>${escapeHtml(r.request_no)}</td><td>${escapeHtml(r.admission_no)}</td><td>${escapeHtml(r.request_type)}</td><td>${escapeHtml(r.stage)}</td><td>${escapeHtml(JSON.stringify(r.details || {}))}</td><td><strong>${escapeHtml(r.status)}</strong></td><td>
-            <button class="btn btn-green btn-sm" onclick="decideReq('${r.id}','Approved')">Agree / Approve</button>
-            <button class="btn btn-red btn-sm" onclick="decideReq('${r.id}','Rejected')">Disagree / Reject</button>
-          </td></tr>`).join('')}</tbody></table></div>`;
+        mc.innerHTML = `<div class="card"><div class="card-head">Student Requests</div><table class="info-table"><tbody>${requests.map(r=>`<tr><td>${escapeHtml(r.request_no)}</td><td>${escapeHtml(r.admission_no)}</td><td>${escapeHtml(r.request_type)}</td><td>${escapeHtml(JSON.stringify(r.details||{}))}</td><td><strong>${escapeHtml(r.status)}</strong></td><td><button class="btn btn-green btn-sm" onclick="decideReq('${r.id}','Approved')">Agree</button> <button class="btn btn-red btn-sm" onclick="decideReq('${r.id}','Rejected')">Disagree</button></td></tr>`).join('')}</tbody></table></div>`;
       } else if (tab === 'helpdesk') {
         const { tickets = [] } = await apiJson('/api/helpdesk');
-        mc.innerHTML = `<div class="card"><div class="card-head">Help Desk Tickets</div><table class="info-table"><thead><tr><th>Ticket</th><th>Student</th><th>Issue</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody>${tickets.map(t=>`<tr><td>${escapeHtml(t.ticket_no)}</td><td>${escapeHtml(t.admission_no)}</td><td>${escapeHtml(t.issue)}</td><td>${escapeHtml(t.status)}</td><td><button class="btn btn-navy btn-sm" onclick="openTicketAction('${t.id}','${encodeURIComponent(t.resolution||'')}')">Respond</button></td></tr>`).join('')}</tbody></table></div>`;
+        mc.innerHTML = `<div class="card"><div class="card-head">Help Desk Tickets</div><table class="info-table"><tbody>${tickets.map(t=>`<tr><td>${escapeHtml(t.ticket_no)}</td><td>${escapeHtml(t.admission_no)}</td><td>${escapeHtml(t.issue)}</td><td>${escapeHtml(t.status)}</td><td><button class="btn btn-navy btn-sm" onclick="openTicketAction('${t.id}','${encodeURIComponent(t.resolution||'')}')">Respond</button></td></tr>`).join('')}</tbody></table></div>`;
       } else if (tab === 'documents') {
         const { documents = [] } = await apiJson('/api/documents');
-        mc.innerHTML = `<div class="card"><div class="card-head">Upload Download Document</div><div class="card-body"><div class="grid-2"><div class="form-group"><label>File Name</label><input id="dName" /></div><div class="form-group"><label>File</label><input type="file" id="dFile" /></div></div><button class="btn btn-gold" onclick="saveDoc()">Publish</button></div></div>
-          <div class="card"><div class="card-head">Documents</div><table class="info-table"><tbody>${documents.map(d=>`<tr><td>${escapeHtml(d.file_name)}</td><td><a href="${escapeHtml(d.file_url)}" target="_blank">Open</a></td><td><button class="btn btn-red btn-sm" onclick="delDoc('${d.id}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`;
+        mc.innerHTML = `<div class="card"><div class="card-head">Upload Download Document</div><div class="card-body"><div class="grid-2"><div class="form-group"><label>File Name</label><input id="dName" /></div><div class="form-group"><label>File</label><input type="file" id="dFile" /></div></div><button class="btn btn-gold" onclick="saveDoc()">Publish</button></div></div><div class="card"><div class="card-head">Documents</div><table class="info-table"><tbody>${documents.map(d=>`<tr><td>${escapeHtml(d.file_name)}</td><td><a href="${escapeHtml(d.file_url)}" target="_blank">Open</a></td><td><button class="btn btn-red btn-sm" onclick="delDoc('${d.id}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`;
       }
     } catch (err) {
-      mc.innerHTML = `<div class="card red-top"><div class="card-head">Failed to load ${escapeHtml(tab)}</div><div class="card-body" style="color:var(--red);font-weight:600;">${escapeHtml(err.message)}<div style="margin-top:8px;color:#374151;font-weight:400;">Verify the Supabase table exists and redeploy on Render.</div></div></div>`;
+      mc.innerHTML = `<div class="card red-top"><div class="card-head">Failed to load ${escapeHtml(tab)}</div><div class="card-body" style="color:var(--red);font-weight:600;">${escapeHtml(err.message)}</div></div>`;
     }
   }
 
   function openStudentModal(idx) {
     const s = idx === null ? {} : cachedStudents[idx];
-    openModal(idx === null ? 'Register Student' : 'Edit Student', `<div class="grid-2">
-      <div class="form-group"><label>Admission No</label><input id="mAdm" value="${escapeHtml(s.admission_no||'')}" ${idx!==null?'readonly':''} /></div>
-      <div class="form-group"><label>Full Name</label><input id="mName" value="${escapeHtml(s.full_name||'')}" /></div>
-      <div class="form-group"><label>Password</label><input id="mPass" value="${escapeHtml(s.password_hash||'password123')}" /></div>
-      <div class="form-group"><label>Programme</label><input id="mProg" value="${escapeHtml(s.programme||'BACHELOR OF EDUCATION (ARTS, WITH I.T.)')}" /></div>
-      <div class="form-group"><label>Stage</label><select id="mStage">${STAGES.map(st=>`<option ${s.stage===st?'selected':''}>${st}</option>`).join('')}</select></div>
-      <div class="form-group"><label>Email</label><input id="mEmail" value="${escapeHtml(s.email||'')}" /></div>
-      <div class="form-group"><label>Total Billed</label><input type="number" id="mBilled" value="${s.total_billed||0}" /></div>
-      <div class="form-group"><label>Total Paid</label><input type="number" id="mPaid" value="${s.total_paid||0}" /></div>
-    </div>`, `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-navy" onclick="saveStudent(${idx===null})">Save</button>`);
+    openModal(idx === null ? 'Register Student' : 'Edit Student', `<div class="grid-2"><div class="form-group"><label>Admission No</label><input id="mAdm" value="${escapeHtml(s.admission_no||'')}" ${idx!==null?'readonly':''} /></div><div class="form-group"><label>Full Name</label><input id="mName" value="${escapeHtml(s.full_name||'')}" /></div><div class="form-group"><label>Password</label><input id="mPass" value="${escapeHtml(s.password_hash||'password123')}" /></div><div class="form-group"><label>Programme</label><input id="mProg" value="${escapeHtml(s.programme||'BACHELOR OF EDUCATION (ARTS, WITH I.T.)')}" /></div><div class="form-group"><label>Stage</label><select id="mStage">${STAGES.map(st=>`<option ${s.stage===st?'selected':''}>${st}</option>`).join('')}</select></div><div class="form-group"><label>Email</label><input id="mEmail" value="${escapeHtml(s.email||'')}" /></div><div class="form-group"><label>Total Billed</label><input type="number" id="mBilled" value="${s.total_billed||0}" /></div><div class="form-group"><label>Total Paid</label><input type="number" id="mPaid" value="${s.total_paid||0}" /></div></div>`, `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-navy" onclick="saveStudent(${idx===null})">Save</button>`);
   }
-  async function saveStudent(isNew) {
-    const adm = document.getElementById('mAdm').value.trim().toUpperCase();
-    const payload = { admission_no: adm, full_name: document.getElementById('mName').value.trim(), password_hash: document.getElementById('mPass').value.trim(), programme: document.getElementById('mProg').value.trim(), stage: document.getElementById('mStage').value, email: document.getElementById('mEmail').value.trim(), total_billed: Number(document.getElementById('mBilled').value||0), total_paid: Number(document.getElementById('mPaid').value||0) };
-    await apiJson(isNew?'/api/students':'/api/students/'+encodeURIComponent(adm), { method: isNew?'POST':'PATCH', body: JSON.stringify(payload) });
-    closeModal(); showToast('Saved!'); renderAdminPanel('students');
-  }
+  async function saveStudent(isNew) { const adm = document.getElementById('mAdm').value.trim().toUpperCase(); await apiJson(isNew?'/api/students':'/api/students/'+encodeURIComponent(adm), { method: isNew?'POST':'PATCH', body: JSON.stringify({ admission_no: adm, full_name: document.getElementById('mName').value.trim(), password_hash: document.getElementById('mPass').value.trim(), programme: document.getElementById('mProg').value.trim(), stage: document.getElementById('mStage').value, email: document.getElementById('mEmail').value.trim(), total_billed: Number(document.getElementById('mBilled').value||0), total_paid: Number(document.getElementById('mPaid').value||0) }) }); closeModal(); renderAdminPanel('students'); }
   async function deleteStudent(adm) { if (!confirm('Delete '+adm+'?')) return; await apiJson('/api/students/'+encodeURIComponent(adm), { method: 'DELETE' }); renderAdminPanel('students'); }
-  async function addCatalogUnit() { await apiJson('/api/units', { method: 'POST', body: JSON.stringify({ code: document.getElementById('uCode').value, description: document.getElementById('uDesc').value, stage: document.getElementById('uStage').value, semester: document.getElementById('uSem').value }) }); showToast('Unit added!'); renderAdminPanel('units'); }
+  async function addCatalogUnit() { await apiJson('/api/units', { method: 'POST', body: JSON.stringify({ code: document.getElementById('uCode').value, description: document.getElementById('uDesc').value, stage: document.getElementById('uStage').value, semester: document.getElementById('uSem').value }) }); renderAdminPanel('units'); }
   async function delUnit(id) { await apiJson('/api/units/'+id, { method: 'DELETE' }); renderAdminPanel('units'); }
-  async function addTranscript() { await apiJson('/api/transcript', { method: 'POST', body: JSON.stringify({ admission_no: document.getElementById('tAdm').value, period: document.getElementById('tPeriod').value, stage: document.getElementById('tStage').value, code: document.getElementById('tCode').value, description: document.getElementById('tDesc').value, grade: document.getElementById('tGrade').value, published: true }) }); showToast('Transcript posted!'); renderAdminPanel('transcripts'); }
+  async function addTranscript() { await apiJson('/api/transcript', { method: 'POST', body: JSON.stringify({ admission_no: document.getElementById('tAdm').value, period: document.getElementById('tPeriod').value, stage: document.getElementById('tStage').value, code: document.getElementById('tCode').value, description: document.getElementById('tDesc').value, grade: document.getElementById('tGrade').value, published: true }) }); renderAdminPanel('transcripts'); }
   async function togglePub(id, published) { await apiJson('/api/transcript/'+id, { method: 'PATCH', body: JSON.stringify({ published }) }); renderAdminPanel('transcripts'); }
-  async function decideReq(id, status) { const admin_note = prompt('Optional note / reason:') || ''; await apiJson('/api/requests/'+id, { method: 'PATCH', body: JSON.stringify({ status, admin_note }) }); showToast('Updated: '+status); renderAdminPanel('requests'); }
+  async function decideReq(id, status) { const admin_note = prompt('Optional note / reason:') || ''; await apiJson('/api/requests/'+id, { method: 'PATCH', body: JSON.stringify({ status, admin_note }) }); renderAdminPanel('requests'); }
   function openTicketAction(id, resEnc) { openModal('Respond to Ticket', `<div class="form-group"><label>Assigned To</label><input id="tkAssign" value="Academic Registrar" /></div><div class="form-group"><label>Status</label><select id="tkStatus"><option>Resolved</option><option>On Hold</option><option>Open</option></select></div><div class="form-group"><label>Resolution</label><input id="tkRes" value="${escapeHtml(decodeURIComponent(resEnc))}" /></div><div class="form-group"><label>Holding Reason</label><input id="tkHold" /></div>`, `<button class="btn btn-navy" onclick="saveTicket('${id}')">Save</button>`); }
   async function saveTicket(id) { await apiJson('/api/helpdesk/'+id, { method: 'PATCH', body: JSON.stringify({ assigned_to: document.getElementById('tkAssign').value, status: document.getElementById('tkStatus').value, resolution: document.getElementById('tkRes').value, holding_reason: document.getElementById('tkHold').value }) }); closeModal(); renderAdminPanel('helpdesk'); }
-  async function saveDoc() { const f = document.getElementById('dFile').files[0]; const payload = { file_name: document.getElementById('dName').value.trim() || (f?.name || '') }; if (f) { payload.fileName = f.name; payload.mimeType = f.type; payload.base64Data = await fileToBase64(f); } await apiJson('/api/documents', { method: 'POST', body: JSON.stringify(payload) }); showToast('Published!'); renderAdminPanel('documents'); }
+  async function saveDoc() { const f = document.getElementById('dFile').files[0]; const payload = { file_name: document.getElementById('dName').value.trim() || (f?.name || '') }; if (f) { payload.fileName = f.name; payload.mimeType = f.type; payload.base64Data = await fileToBase64(f); } await apiJson('/api/documents', { method: 'POST', body: JSON.stringify(payload) }); renderAdminPanel('documents'); }
   async function delDoc(id) { await apiJson('/api/documents/'+id, { method: 'DELETE' }); renderAdminPanel('documents'); }
 
   initRoute();
