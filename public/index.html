@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TMU Students Portal</title>
+  <script src="/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --gold: #f3b11a;
+      --gold-dark: #d99b0e;
+      --navy: #233876;
+      --navy-dark: #192958;
+      --bg: #eef1f5;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --green: #16a34a;
+      --cyan: #0ea5e9;
+      --red: #dc2626;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #192958 0%, #233876 55%, #0f172a 100%); padding: 20px; }
+    .auth-card { background: #fff; width: 100%; max-width: 420px; border-radius: 10px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
+    .auth-header { background: var(--gold); color: #fff; padding: 22px 24px; text-align: center; }
+    .auth-header h1 { font-size: 22px; font-weight: 700; }
+    .auth-header p { font-size: 13px; margin-top: 4px; opacity: 0.95; }
+    .auth-body { padding: 24px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #374151; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; outline: none; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-block { width: 100%; }
+    .auth-error { background: #fee2e2; color: #991b1b; padding: 9px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 14px; display: none; }
+
+    .app { display: none; min-height: 100vh; flex-direction: column; }
+    .topbar { height: 54px; background: var(--gold); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; position: sticky; top: 0; z-index: 40; }
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .brand { font-size: 19px; font-weight: 700; }
+    .hamburger { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; padding: 4px 8px; }
+    .user-trigger { position: relative; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 6px; }
+    .avatar-sm { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #fff; border: 2px solid #fff; }
+    .profile-dropdown { position: absolute; right: 0; top: 46px; width: 240px; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.22); display: none; z-index: 50; }
+    .profile-dropdown.open { display: block; }
+    .pd-head { background: var(--gold); color: #fff; text-align: center; padding: 18px 12px; }
+    .pd-head img { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,0.6); margin-bottom: 8px; background: #fff; }
+    .pd-foot { background: #f3f4f6; padding: 10px; display: flex; justify-content: space-between; }
+    .pd-btn { background: #fff; border: 1px solid #d1d5db; color: #374151; padding: 6px 12px; font-size: 12px; border-radius: 4px; cursor: pointer; font-weight: 600; }
+
+    .body-wrap { display: flex; flex: 1; }
+    .sidebar { width: 240px; background: var(--navy); color: #fff; flex-shrink: 0; display: flex; flex-direction: column; }
+    .sidebar.collapsed { width: 0; overflow: hidden; }
+    .sb-user { padding: 14px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .sb-user img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #fff; }
+    .sb-user .name { font-size: 12px; font-weight: 700; }
+    .sb-user .status { font-size: 11px; color: #86efac; }
+    .sb-section { font-size: 10px; font-weight: 700; letter-spacing: 0.8px; color: #93c5fd; padding: 14px 16px 6px; text-transform: uppercase; }
+    .nav-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; font-size: 13px; color: #e2e8f0; cursor: pointer; }
+    .nav-item.active, .nav-item.open { background: var(--gold); color: #fff; font-weight: 600; }
+    .sub-menu { display: none; background: #fde68a; }
+    .sub-menu.open { display: block; }
+    .sub-item { padding: 8px 16px 8px 28px; font-size: 12.5px; color: #1f2937; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .sub-item::before { content: '○'; font-size: 10px; font-weight: 700; }
+
+    .main { flex: 1; padding: 20px; overflow-x: auto; display: flex; flex-direction: column; }
+    .page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .page-head h2 { font-size: 22px; font-weight: 500; }
+    .breadcrumb { font-size: 12px; color: var(--muted); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    .kpi { border-radius: 4px; color: #fff; overflow: hidden; }
+    .kpi-top { display: flex; align-items: center; padding: 16px; gap: 14px; }
+    .kpi-icon { font-size: 32px; width: 48px; text-align: center; }
+    .kpi-label { font-size: 11px; text-transform: uppercase; }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+    .kpi-foot { padding: 6px 16px; font-size: 12px; background: rgba(0,0,0,0.12); cursor: pointer; display: flex; justify-content: space-between; }
+    .kpi-orange { background: #f39c12; }
+    .kpi-green { background: #16a34a; }
+    .kpi-cyan { background: #29b6f6; }
+
+    .dash-grid { display: grid; grid-template-columns: 320px 1fr; gap: 18px; }
+    .card { background: var(--card); border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-top: 3px solid var(--cyan); overflow: hidden; margin-bottom: 18px; }
+    .card-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 15px; }
+    .card-body { padding: 16px; }
+    .photo-box { text-align: center; }
+    .photo-box img { width: 170px; height: 185px; object-fit: cover; border: 1px solid #d1d5db; padding: 4px; background: #fff; margin-bottom: 10px; }
+    .info-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .info-table td, .info-table th { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+    .info-table th { background: #f8fafc; font-weight: 700; font-size: 12.5px; color: #374151; }
+    .info-label { color: var(--gold-dark); font-weight: 600; width: 38%; }
+
+    footer { background: #fff; border-top: 1px solid var(--border); padding: 12px 20px; text-align: center; font-size: 12px; color: #374151; margin-top: auto; }
+    footer span { color: var(--gold-dark); font-weight: 700; }
+
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; border-radius: 8px; }
+    .modal-head { padding: 14px 18px; background: var(--navy); color: #fff; display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .modal-body { padding: 18px; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #111827; color: #fff; padding: 12px 18px; border-radius: 6px; font-size: 13px; display: none; z-index: 200; }
+
+    @media (max-width: 900px) {
+      .kpi-grid, .dash-grid, .grid-2 { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 54px; bottom: 0; left: 0; z-index: 35; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- STUDENT LOGIN -->
+  <div id="studentLoginView" class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>TMU Students Portal</h1>
+        <p>Sign in with your Admission Number & Password</p>
+      </div>
+      <div class="auth-body">
+        <div id="stuLoginErr" class="auth-error"></div>
+        <form id="studentLoginForm">
+          <div class="form-group">
+            <label>Admission Number</label>
+            <input type="text" id="stuAdmInput" placeholder="e.g. SED/AR/01017/025" required style="text-transform:uppercase;" />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="stuPassInput" placeholder="Enter your password" required />
+          </div>
+          <button type="submit" class="btn btn-gold btn-block">Login to Portal</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN LOGIN (#admin) -->
+  <div id="adminLoginView" class="auth-wrap" style="display:none;">
+    <div class="auth-card">
+      <div class="auth-header" style="background: var(--navy);">
+        <h1>TMU Admin Portal</h1>
+        <p>Administrator Management Console</p>
+      </div>
+      <div class="auth-body">
+        <div id="admLoginErr" class="auth-error"></div>
+        <form id="adminLoginForm">
+          <div class="form-group">
+            <label>Admin Username</label>
+            <input type="text" id="admUserInput" placeholder="Enter admin username" required />
+          </div>
+          <div class="form-group">
+            <label>Admin Password</label>
+            <input type="password" id="admPassInput" placeholder="Enter admin password" required />
+          </div>
+          <button type="submit" class="btn btn-navy btn-block">Login as Admin</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- PORTAL SHELL -->
+  <div id="appShell" class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('collapsed')">☰</button>
+        <div class="brand" id="portalBrand">TMU Students Portal</div>
+      </div>
+      <div class="user-trigger" onclick="document.getElementById('profileDrop').classList.toggle('open')">
+        <img id="topAvatar" class="avatar-sm" src="https://via.placeholder.com/60x60.png?text=TMU" alt="Avatar" />
+        <span id="topWelcome">Welcome</span>
+        <div id="profileDrop" class="profile-dropdown" onclick="event.stopPropagation()">
+          <div class="pd-head">
+            <img id="dropAvatar" src="https://via.placeholder.com/80x80.png?text=TMU" alt="Avatar" />
+            <div id="dropName">USER</div>
+          </div>
+          <div class="pd-foot">
+            <button class="pd-btn" onclick="openMyProfileAction()">Profile</button>
+            <button class="pd-btn" onclick="logout()">→ Logout</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="body-wrap">
+      <aside id="sidebar" class="sidebar"></aside>
+      <main class="main">
+        <div class="page-head">
+          <h2 id="pageTitle">Dashboard</h2>
+          <div class="breadcrumb" id="breadcrumb">Dashboard / Home</div>
+        </div>
+        <div id="mainContent"></div>
+        <footer>All Rights reserved © 2026. Powered by <span>AppKings Solutions Ltd.</span></footer>
+      </main>
+    </div>
+  </div>
+
+  <div id="modalBg" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="modalTitle">Modal</span>
+        <button onclick="closeModal()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFoot" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  const cfg = window.TMU_CONFIG || {};
+  const db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+
+  let currentUser = null;
+  let currentRole = null;
+  let activeAdminTab = 'students';
+  const DEFAULT_PHOTO = 'https://via.placeholder.com/170x185.png?text=Student+Photo';
+
+  const MENU_CONFIG = [
+    { label: 'Financials', subs: ['Fees Payment', 'Fees Statement', 'Fees Statement - PDF', 'Payment Receipts'] },
+    { label: 'Academics', subs: ['Register Units', 'Provisional Transcript', 'Exam Cards'] },
+    { label: 'Accommodation', subs: ['Hostel Booking', 'Room Allocation'] },
+    { label: 'Resit Exams', subs: ['Resit Exam Registration'] },
+    { label: 'Help Desk', subs: ['Online Help Desk'] },
+    { label: 'Downloads', subs: [] },
+    { label: 'Student Requests', subs: ['Deferment Request', 'Attachment', 'Graduation Clearance', 'Apply for Gown', 'Certificate Issuance', 'Course Transfer'] },
+    { label: 'Lecturers Evaluation', subs: [] },
+    { label: 'Settings', subs: ['Change password'] }
+  ];
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => (t.style.display = 'none'), 3000);
+  }
+
+  function isAdminRoute() {
+    return window.location.hash === '#admin' || new URLSearchParams(window.location.search).get('portal') === 'admin';
+  }
+
+  function initRoute() {
+    document.getElementById('studentLoginView').style.display = 'none';
+    document.getElementById('adminLoginView').style.display = 'none';
+    document.getElementById('appShell').style.display = 'none';
+
+    const saved = sessionStorage.getItem('tmu_session');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      currentUser = parsed.user;
+      currentRole = parsed.role;
+      renderApp();
+      return;
+    }
+
+    if (isAdminRoute()) {
+      document.getElementById('adminLoginView').style.display = 'flex';
+    } else {
+      document.getElementById('studentLoginView').style.display = 'flex';
+    }
+  }
+
+  window.addEventListener('hashchange', () => {
+    if (!currentUser) initRoute();
+  });
+
+  document.getElementById('studentLoginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const adm = document.getElementById('stuAdmInput').value.trim().toUpperCase();
+    const pass = document.getElementById('stuPassInput').value.trim();
+    const err = document.getElementById('stuLoginErr');
+    err.style.display = 'none';
+
+    const res = await fetch('/api/student/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ admission_no: adm, password: pass })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      err.textContent = data.error || 'Login failed.';
+      err.style.display = 'block';
+      return;
+    }
+    currentUser = data.student;
+    currentRole = 'student';
+    sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'student', user: currentUser }));
+    renderApp();
+  });
+
+  document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const user = document.getElementById('admUserInput').value.trim();
+    const pass = document.getElementById('admPassInput').value.trim();
+    const err = document.getElementById('admLoginErr');
+    err.style.display = 'none';
+
+    const res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      err.textContent = data.error || 'Login failed.';
+      err.style.display = 'block';
+      return;
+    }
+    currentUser = data.admin;
+    currentRole = 'admin';
+    sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'admin', user: currentUser }));
+    renderApp();
+  });
+
+  function logout() {
+    sessionStorage.removeItem('tmu_session');
+    currentUser = null;
+    currentRole = null;
+    document.getElementById('profileDrop').classList.remove('open');
+    initRoute();
+  }
+
+  function renderApp() {
+    document.getElementById('studentLoginView').style.display = 'none';
+    document.getElementById('adminLoginView').style.display = 'none';
+    document.getElementById('appShell').style.display = 'flex';
+
+    if (currentRole === 'student') {
+      document.getElementById('portalBrand').textContent = 'TMU Students Portal';
+      document.getElementById('topWelcome').textContent = 'Welcome: ' + currentUser.full_name;
+      document.getElementById('dropName').textContent = currentUser.full_name;
+      const photo = currentUser.photo_url || DEFAULT_PHOTO;
+      document.getElementById('topAvatar').src = photo;
+      document.getElementById('dropAvatar').src = photo;
+      buildStudentSidebar();
+      renderStudentDashboard();
+    } else {
+      document.getElementById('portalBrand').textContent = 'TMU Admin Portal';
+      document.getElementById('topWelcome').textContent = 'Admin: ' + currentUser.username;
+      document.getElementById('dropName').textContent = currentUser.username;
+      buildAdminSidebar();
+      renderAdminPanel(activeAdminTab);
+    }
+  }
+
+  function buildStudentSidebar() {
+    const sb = document.getElementById('sidebar');
+    const photo = currentUser.photo_url || DEFAULT_PHOTO;
+    let html = `
+      <div class="sb-user">
+        <img src="${photo}" alt="Avatar" />
+        <div>
+          <div class="name">${currentUser.full_name}</div>
+          <div class="status">● Online</div>
+        </div>
+      </div>
+      <div class="sb-section">Main Navigation</div>
+      <div class="nav-item active" onclick="renderStudentDashboard()"><span>Dashboard</span></div>
+    `;
+    MENU_CONFIG.forEach((m, idx) => {
+      if (m.label === 'Lecturers Evaluation') html += `<div class="sb-section">Periodic Activities</div>`;
+      if (m.subs.length === 0) {
+        html += `<div class="nav-item" onclick="handleStudentSection('${m.label}', '${m.label}')"><span>${m.label}</span></div>`;
+      } else {
+        html += `
+          <div class="nav-item" onclick="toggleSub('sub_${idx}', this)"><span>${m.label}</span><span>›</span></div>
+          <div id="sub_${idx}" class="sub-menu">
+            ${m.subs.map(s => `<div class="sub-item" onclick="handleStudentSection('${m.label}', '${s}')">${s}</div>`).join('')}
+          </div>
+        `;
+      }
+    });
+    sb.innerHTML = html;
+  }
+
+  function toggleSub(id, el) {
+    document.getElementById(id).classList.toggle('open');
+    el.classList.toggle('open');
+  }
+
+  function buildAdminSidebar() {
+    document.getElementById('sidebar').innerHTML = `
+      <div class="sb-user">
+        <img src="https://via.placeholder.com/60x60.png?text=ADM" alt="Admin" />
+        <div>
+          <div class="name">${currentUser.username}</div>
+          <div class="status">● Administrator</div>
+        </div>
+      </div>
+      <div class="sb-section">Admin Controls</div>
+      <div class="nav-item active" onclick="renderAdminPanel('students')"><span>Manage Students</span></div>
+      <div class="nav-item" onclick="renderAdminPanel('documents')"><span>Downloads / Documents</span></div>
+      <div class="nav-item" onclick="renderAdminPanel('records')"><span>Portal Records</span></div>
+      <div class="nav-item" onclick="renderAdminPanel('settings')"><span>Admin Settings</span></div>
+    `;
+  }
+
+  async function renderStudentDashboard() {
+    const { data: fresh } = await db.from('students').select('*').eq('admission_no', currentUser.admission_no).maybeSingle();
+    if (fresh) {
+      currentUser = fresh;
+      sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'student', user: fresh }));
+    }
+    const billed = Number(currentUser.total_billed || 0);
+    const paid = Number(currentUser.total_paid || 0);
+    const balance = billed - paid;
+    const fmt = n => 'Ksh. ' + n.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const photo = currentUser.photo_url || DEFAULT_PHOTO;
+
+    document.getElementById('pageTitle').textContent = 'Dashboard';
+    document.getElementById('breadcrumb').textContent = 'Dashboard / Home';
+    document.getElementById('mainContent').innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi kpi-orange"><div class="kpi-top"><div class="kpi-icon">🏷</div><div><div class="kpi-label">Total Billed:</div><div class="kpi-val">${fmt(billed)}</div></div></div><div class="kpi-foot" onclick="handleStudentSection('Financials','Fees Statement')"><span>View Details</span><span>➜</span></div></div>
+        <div class="kpi kpi-green"><div class="kpi-top"><div class="kpi-icon">❤</div><div><div class="kpi-label">Total Paid:</div><div class="kpi-val">${fmt(paid)}</div></div></div><div class="kpi-foot" onclick="handleStudentSection('Financials','Payment Receipts')"><span>View Details</span><span>➜</span></div></div>
+        <div class="kpi kpi-cyan"><div class="kpi-top"><div class="kpi-icon">💬</div><div><div class="kpi-label">Balance:</div><div class="kpi-val">${fmt(balance)}</div></div></div><div class="kpi-foot" onclick="handleStudentSection('Financials','Fees Payment')"><span>View Details</span><span>➜</span></div></div>
+      </div>
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-head"><span>Student ID Photo</span></div>
+          <div class="card-body photo-box">
+            <img src="${photo}" id="dashPhoto" alt="Student ID" />
+            <div style="margin-bottom:10px;">
+              <label class="btn btn-green btn-sm" style="cursor:pointer;">✎ Update Photo
+                <input type="file" accept="image/*" style="display:none;" onchange="uploadStudentPhoto(this)" />
+              </label>
+            </div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:10px;">${currentUser.full_name}</div>
+            <div style="text-align:left;font-size:12.5px;border-top:1px solid #e5e7eb;padding-top:10px;">
+              <strong>Programme</strong>
+              <div style="color:#4b5563;margin-top:2px;">${currentUser.programme || ''}</div>
+              <div style="margin-top:12px;display:flex;justify-content:space-between;border-top:1px solid #e5e7eb;padding-top:8px;">
+                <span>My Stage</span><span style="color:#dc2626;font-weight:700;">${currentUser.stage || 'Y1S1'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Personal Information</span><button class="btn btn-gold btn-sm" onclick="openEditOwnProfile()">Update Profile</button></div>
+          <div class="card-body" style="padding:0;">
+            <table class="info-table">
+              <tr><td class="info-label">Admission No:</td><td>${currentUser.admission_no}</td></tr>
+              <tr><td class="info-label">ID/ Passport:</td><td>${currentUser.id_passport || ''}</td></tr>
+              <tr><td class="info-label">Full Name:</td><td>${currentUser.full_name}</td></tr>
+              <tr><td class="info-label">Gender:</td><td>${currentUser.gender || ''}</td></tr>
+              <tr><td class="info-label">Date of Birth:</td><td>${currentUser.dob || ''}</td></tr>
+              <tr><td class="info-label">Phone Number:</td><td>${currentUser.phone || ''}</td></tr>
+              <tr><td class="info-label">Email Address:</td><td>${currentUser.email || ''}</td></tr>
+              <tr><td class="info-label">Postal Address:</td><td>${currentUser.postal_address || ''}</td></tr>
+              <tr><td class="info-label">School Email:</td><td>${currentUser.school_email || ''}</td></tr>
+              <tr><td class="info-label">School Email Password:</td><td>${currentUser.school_email_password || ''}</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function uploadStudentPhoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const ext = file.name.split('.').pop();
+    const path = `${currentUser.admission_no.replace(/[^a-zA-Z0-9]/g, '_')}_${Date.now()}.${ext}`;
+    const { error } = await db.storage.from('student-photos').upload(path, file, { upsert: true });
+    if (error) return showToast('Upload failed: ' + error.message);
+    const { data: pub } = db.storage.from('student-photos').getPublicUrl(path);
+    await db.from('students').update({ photo_url: pub.publicUrl }).eq('admission_no', currentUser.admission_no);
+    currentUser.photo_url = pub.publicUrl;
+    sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'student', user: currentUser }));
+    renderStudentDashboard();
+    showToast('Photo updated!');
+  }
+
+  function openEditOwnProfile() {
+    openModal('Update Personal Profile', `
+      <div class="grid-2">
+        <div class="form-group"><label>Phone Number</label><input id="epPhone" value="${currentUser.phone || ''}" /></div>
+        <div class="form-group"><label>Email Address</label><input id="epEmail" value="${currentUser.email || ''}" /></div>
+        <div class="form-group"><label>Postal Address</label><input id="epPostal" value="${currentUser.postal_address || ''}" /></div>
+        <div class="form-group"><label>Date of Birth</label><input id="epDob" value="${currentUser.dob || ''}" /></div>
+      </div>
+    `, `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="saveOwnProfile()">Save Changes</button>`);
+  }
+
+  async function saveOwnProfile() {
+    const updates = {
+      phone: document.getElementById('epPhone').value.trim(),
+      email: document.getElementById('epEmail').value.trim(),
+      postal_address: document.getElementById('epPostal').value.trim(),
+      dob: document.getElementById('epDob').value.trim()
+    };
+    const { error } = await db.from('students').update(updates).eq('admission_no', currentUser.admission_no);
+    if (error) return showToast('Error: ' + error.message);
+    Object.assign(currentUser, updates);
+    closeModal();
+    renderStudentDashboard();
+    showToast('Profile updated!');
+  }
+
+  function openMyProfileAction() {
+    document.getElementById('profileDrop').classList.remove('open');
+    if (currentRole === 'student') openEditOwnProfile();
+    else renderAdminPanel('settings');
+  }
+
+  async function handleStudentSection(section, sub) {
+    document.getElementById('pageTitle').textContent = sub;
+    document.getElementById('breadcrumb').textContent = `Dashboard / ${section} / ${sub}`;
+    if (section === 'Downloads') {
+      const { data: docs } = await db.from('portal_documents').select('*').order('created_at', { ascending: true });
+      const rows = (docs || []).map((d, i) => `<tr><td>${i + 1}.</td><td>${d.file_name}</td><td style="text-align:right;"><a class="btn btn-gold btn-sm" href="${d.file_url}" target="_blank">Download</a></td></tr>`).join('');
+      document.getElementById('mainContent').innerHTML = `<div class="card"><div class="card-head">TMU Students Documents</div><div class="card-body" style="padding:0;"><table class="info-table"><thead><tr><th>#</th><th>File Name</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      return;
+    }
+    if (sub === 'Change password') {
+      document.getElementById('mainContent').innerHTML = `<div class="card" style="max-width:460px;"><div class="card-head">Change Password</div><div class="card-body"><div class="form-group"><label>New Password</label><input type="password" id="newStuPass" /></div><button class="btn btn-gold" onclick="changeStudentPassword()">Update Password</button></div></div>`;
+      return;
+    }
+    const { data: recs } = await db.from('portal_records').select('*').eq('student_admission_no', currentUser.admission_no).eq('section', section);
+    const rows = (recs || []).map((r, i) => `<tr><td>${i + 1}</td><td>${r.sub_section}</td><td>${r.title}</td><td>${r.status}</td></tr>`).join('');
+    document.getElementById('mainContent').innerHTML = `<div class="card"><div class="card-head">${sub}</div><div class="card-body" style="padding:0;"><table class="info-table"><thead><tr><th>#</th><th>Category</th><th>Details / Title</th><th>Status</th></tr></thead><tbody>${rows || '<tr><td colspan="4" style="padding:18px;color:#6b7280;">No records added yet.</td></tr>'}</tbody></table></div></div>`;
+  }
+
+  async function changeStudentPassword() {
+    const np = document.getElementById('newStuPass').value.trim();
+    if (!np) return showToast('Enter a password');
+    await db.from('students').update({ password_hash: np }).eq('admission_no', currentUser.admission_no);
+    showToast('Password updated!');
+  }
+
+  async function renderAdminPanel(tab) {
+    activeAdminTab = tab;
+    const content = document.getElementById('mainContent');
+    document.getElementById('pageTitle').textContent = 'Admin Management Console';
+    document.getElementById('breadcrumb').textContent = 'Admin / ' + tab;
+
+    if (tab === 'students') {
+      const { data: students } = await db.from('students').select('*').order('created_at', { ascending: false });
+      const rows = (students || []).map(s => `
+        <tr>
+          <td><strong>${s.admission_no}</strong></td><td>${s.full_name}</td><td>${s.stage || ''}</td>
+          <td>Ksh. ${Number(s.total_billed || 0).toLocaleString()}</td><td>Ksh. ${Number(s.total_paid || 0).toLocaleString()}</td>
+          <td>
+            <button class="btn btn-gold btn-sm" onclick='openStudentModal(${JSON.stringify(s).replace(/'/g, "&apos;")})'>Edit</button>
+            <button class="btn btn-red btn-sm" onclick="deleteStudent('${s.admission_no}')">Delete</button>
+          </td>
+        </tr>`).join('');
+      content.innerHTML = `<div class="card"><div class="card-head"><span>All Registered Students (${(students || []).length})</span><button class="btn btn-navy btn-sm" onclick="openStudentModal(null)">+ Register Student</button></div><div class="card-body" style="padding:0;overflow-x:auto;"><table class="info-table"><thead><tr><th>Admission No</th><th>Full Name</th><th>Stage</th><th>Billed</th><th>Paid</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    } else if (tab === 'documents') {
+      const { data: docs } = await db.from('portal_documents').select('*').order('created_at', { ascending: false });
+      const rows = (docs || []).map(d => `<tr><td>${d.file_name}</td><td><a href="${d.file_url}" target="_blank">Open</a></td><td><button class="btn btn-red btn-sm" onclick="deleteDoc('${d.id}')">Delete</button></td></tr>`).join('');
+      content.innerHTML = `
+        <div class="card"><div class="card-head">Add Document / Download</div><div class="card-body"><div class="grid-2"><div class="form-group"><label>File Name</label><input id="docName" /></div><div class="form-group"><label>Upload File</label><input type="file" id="docFile" /></div></div><div class="form-group"><label>Or URL</label><input id="docUrl" /></div><button class="btn btn-gold" onclick="addDocument()">Save Document</button></div></div>
+        <div class="card"><div class="card-head">Documents</div><div class="card-body" style="padding:0;"><table class="info-table"><thead><tr><th>Name</th><th>Link</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    } else if (tab === 'records') {
+      const { data: recs } = await db.from('portal_records').select('*').order('created_at', { ascending: false });
+      const rows = (recs || []).map(r => `<tr><td>${r.student_admission_no}</td><td>${r.section} / ${r.sub_section}</td><td>${r.title}</td><td>${r.status}</td><td><button class="btn btn-red btn-sm" onclick="deleteRecord('${r.id}')">Delete</button></td></tr>`).join('');
+      content.innerHTML = `
+        <div class="card"><div class="card-head">Add Portal Record</div><div class="card-body"><div class="grid-2"><div class="form-group"><label>Admission No</label><input id="recAdm" style="text-transform:uppercase;" /></div><div class="form-group"><label>Section</label><select id="recSec"><option>Financials</option><option>Academics</option><option>Accommodation</option><option>Resit Exams</option><option>Help Desk</option><option>Student Requests</option><option>Lecturers Evaluation</option></select></div><div class="form-group"><label>Sub-section</label><input id="recSub" /></div><div class="form-group"><label>Status</label><input id="recStatus" value="Active" /></div></div><div class="form-group"><label>Title</label><input id="recTitle" /></div><button class="btn btn-gold" onclick="addRecord()">Add Record</button></div></div>
+        <div class="card"><div class="card-head">Records</div><div class="card-body" style="padding:0;"><table class="info-table"><thead><tr><th>Admission No</th><th>Section</th><th>Title</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    } else if (tab === 'settings') {
+      content.innerHTML = `<div class="card" style="max-width:480px;"><div class="card-head">Update Admin Credentials</div><div class="card-body"><div class="form-group"><label>Username</label><input id="admNewUser" value="${currentUser.username}" /></div><div class="form-group"><label>New Password</label><input type="password" id="admNewPass" /></div><button class="btn btn-navy" onclick="saveAdminCreds()">Update Admin Login</button></div></div>`;
+    }
+  }
+
+  function openStudentModal(s) {
+    const isEdit = !!s;
+    openModal(isEdit ? 'Edit Student' : 'Register Student', `
+      <div class="grid-2">
+        <div class="form-group"><label>Admission No</label><input id="mAdm" value="${s?.admission_no || ''}" ${isEdit ? 'readonly' : ''} style="text-transform:uppercase;" /></div>
+        <div class="form-group"><label>Password</label><input id="mPass" value="${s?.password_hash || 'password123'}" /></div>
+        <div class="form-group"><label>Full Name</label><input id="mName" value="${s?.full_name || ''}" /></div>
+        <div class="form-group"><label>ID/Passport</label><input id="mId" value="${s?.id_passport || ''}" /></div>
+        <div class="form-group"><label>Gender</label><input id="mGender" value="${s?.gender || 'Male'}" /></div>
+        <div class="form-group"><label>DOB</label><input id="mDob" value="${s?.dob || ''}" /></div>
+        <div class="form-group"><label>Phone</label><input id="mPhone" value="${s?.phone || ''}" /></div>
+        <div class="form-group"><label>Email</label><input id="mEmail" value="${s?.email || ''}" /></div>
+        <div class="form-group"><label>Postal</label><input id="mPostal" value="${s?.postal_address || ''}" /></div>
+        <div class="form-group"><label>Stage</label><input id="mStage" value="${s?.stage || 'Y1S1'}" /></div>
+        <div class="form-group"><label>Total Billed</label><input type="number" step="0.01" id="mBilled" value="${s?.total_billed || 0}" /></div>
+        <div class="form-group"><label>Total Paid</label><input type="number" step="0.01" id="mPaid" value="${s?.total_paid || 0}" /></div>
+      </div>
+      <div class="form-group"><label>Programme</label><input id="mProg" value="${s?.programme || 'BED-1 - BACHELOR OF EDUCATION (ARTS, WITH I.T.)'}" /></div>
+    `, `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="saveStudent(${isEdit})">Save</button>`);
+  }
+
+  async function saveStudent(isEdit) {
+    const payload = {
+      admission_no: document.getElementById('mAdm').value.trim().toUpperCase(),
+      password_hash: document.getElementById('mPass').value.trim(),
+      full_name: document.getElementById('mName').value.trim().toUpperCase(),
+      id_passport: document.getElementById('mId').value.trim(),
+      gender: document.getElementById('mGender').value.trim(),
+      dob: document.getElementById('mDob').value.trim(),
+      phone: document.getElementById('mPhone').value.trim(),
+      email: document.getElementById('mEmail').value.trim(),
+      postal_address: document.getElementById('mPostal').value.trim(),
+      stage: document.getElementById('mStage').value.trim(),
+      total_billed: Number(document.getElementById('mBilled').value || 0),
+      total_paid: Number(document.getElementById('mPaid').value || 0),
+      programme: document.getElementById('mProg').value.trim()
+    };
+    const res = isEdit
+      ? await db.from('students').update(payload).eq('admission_no', payload.admission_no)
+      : await db.from('students').insert(payload);
+    if (res.error) return showToast('Error: ' + res.error.message);
+    closeModal();
+    renderAdminPanel('students');
+    showToast('Saved!');
+  }
+
+  async function deleteStudent(adm) {
+    if (!confirm('Delete ' + adm + '?')) return;
+    await db.from('students').delete().eq('admission_no', adm);
+    renderAdminPanel('students');
+  }
+
+  async function addDocument() {
+    const name = document.getElementById('docName').value.trim();
+    const file = document.getElementById('docFile').files[0];
+    let url = document.getElementById('docUrl').value.trim() || '#';
+    if (!name) return showToast('Enter file name');
+    if (file) {
+      const path = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const { error } = await db.storage.from('portal-documents').upload(path, file);
+      if (error) return showToast('Upload error: ' + error.message);
+      url = db.storage.from('portal-documents').getPublicUrl(path).data.publicUrl;
+    }
+    await db.from('portal_documents').insert({ file_name: name, file_url: url });
+    renderAdminPanel('documents');
+    showToast('Document saved!');
+  }
+
+  async function deleteDoc(id) {
+    await db.from('portal_documents').delete().eq('id', id);
+    renderAdminPanel('documents');
+  }
+
+  async function addRecord() {
+    const payload = {
+      student_admission_no: document.getElementById('recAdm').value.trim().toUpperCase(),
+      section: document.getElementById('recSec').value,
+      sub_section: document.getElementById('recSub').value.trim(),
+      title: document.getElementById('recTitle').value.trim(),
+      status: document.getElementById('recStatus').value.trim()
+    };
+    const { error } = await db.from('portal_records').insert(payload);
+    if (error) return showToast('Error: ' + error.message);
+    renderAdminPanel('records');
+    showToast('Record added!');
+  }
+
+  async function deleteRecord(id) {
+    await db.from('portal_records').delete().eq('id', id);
+    renderAdminPanel('records');
+  }
+
+  async function saveAdminCreds() {
+    const u = document.getElementById('admNewUser').value.trim();
+    const p = document.getElementById('admNewPass').value.trim();
+    if (!u || !p) return showToast('Enter username and password');
+    await db.from('admins').update({ username: u, password_hash: p }).eq('id', currentUser.id);
+    currentUser.username = u;
+    showToast('Admin login updated!');
+  }
+
+  function openModal(title, body, foot) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = body;
+    document.getElementById('modalFoot').innerHTML = foot;
+    document.getElementById('modalBg').classList.add('open');
+  }
+  function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+
+  initRoute();
+</script>
+</body>
+</html>
