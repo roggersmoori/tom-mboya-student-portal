@@ -5,80 +5,122 @@ const { createClient } = require('@supabase/supabase-js');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLISHABLE_KEY;
-
-if (!SUPABASE_URL || !SUPABASE_KEY) {
-  console.error('Missing SUPABASE_URL or Supabase key environment variables.');
-}
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-
-app.use(express.json({ limit: '15mb' }));
-
-// Health check for Render
-app.get('/healthz', (req, res) => res.status(200).send('ok'));
-
-// Safe public config for browser Supabase client
-app.get('/config.js', (req, res) => {
-  res.type('application/javascript');
-  res.send(
-    `window.TMU_CONFIG = { supabaseUrl: ${JSON.stringify(SUPABASE_URL || '')}, supabaseKey: ${JSON.stringify(SUPABASE_PUBLISHABLE_KEY || '')} };`
-  );
-});
-
-// Student login (admission number forced to uppercase)
-app.post('/api/student/login', async (req, res) => {
-  const { admission_no, password } = req.body || {};
-  if (!admission_no || !password) {
-    return res.status(400).json({ error: 'Admission number and password are required.' });
-  }
-
-  const adm = String(admission_no).trim().toUpperCase();
-  const { data, error } = await supabase
-    .from('students')
-    .select('*')
-    .eq('admission_no', adm)
-    .eq('password_hash', String(password).trim())
-    .maybeSingle();
-
-  if (error || !data) {
-    return res.status(401).json({ error: 'Invalid Admission Number or password.' });
-  }
-
-  return res.json({ student: data });
-});
-
-// Admin login
-app.post('/api/admin/login', async (req, res) => {
-  const { username, password } = req.body || {};
-  if (!username || !password) {
-    return res.status(400).json({ error: 'Username and password are required.' });
-  }
-
-  const { data, error } = await supabase
-    .from('admins')
-    .select('id, username')
-    .eq('username', String(username).trim())
-    .eq('password_hash', String(password).trim())
-    .maybeSingle();
-
-  if (error || !data) {
-    return res.status(401).json({ error: 'Invalid Admin credentials.' });
-  }
-
-  return res.json({ admin: data });
-});
-
-// Static frontend
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Fallback for SPA routes
-app.get('*', (req, res) => {
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabasePublishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
+
+if (!supabaseUrl || !supabasePublishableKey) {
+  console.error('Missing required SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY environment variable.');
+  process.exit(1);
+}
+
+const supabasePublic = createClient(supabaseUrl, supabasePublishableKey);
+const supabaseAuth = createClient(supabaseUrl, supabaseSecretKey || supabasePublishableKey);
+
+app.get('/healthz', (req, res) => {
+  res.status(200).send('ok');
+});
+
+app.post('/api/admin/login', async (req, res) => {
+  try {
+    const username = String(req.body?.username || '').trim();
+    const password = String(req.body?.password || '').trim();
+
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password are required.' });
+    }
+
+    const { data, error } = await supabaseAuth
+      .from('admins')
+      .select('id, username, password_hash')
+      .eq('username', username)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Admin login query error:', error.message);
+      return res.status(500).json({ error: 'Authentication service error.' });
+    }
+
+    if (!data || data.password_hash !== password) {
+      return res.status(401).json({ error: 'Invalid credentials.' });
+    }
+
+    return res.status(200).json({
+      role: 'admin',
+      admin: {
+        id: data.id,
+        username: data.username,
+      },
+    });
+  } catch (err) {
+    console.error('Admin login exception:', err);
+    return res.status(500).json({ error: 'Unexpected login error.' });
+  }
+});
+
+app.post('/api/student/login', async (req, res) => {
+  try {
+    const admissionNo = String(req.body?.admission_no || '').trim().toUpperCase();
+    const password = String(req.body?.password || '').trim();
+
+    if (!admissionNo || !password) {
+      return res.status(400).json({ error: 'Admission number and password are required.' });
+    }
+
+    const { data, error } = await supabaseAuth
+      .from('students')
+      .select('id, admission_no, full_name, password_hash')
+      .eq('admission_no', admissionNo)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Student login query error:', error.message);
+      return res.status(500).json({ error: 'Authentication service error.' });
+    }
+
+    if (!data || data.password_hash !== password) {
+      return res.status(401).json({ error: 'Invalid credentials.' });
+    }
+
+    return res.status(200).json({
+      role: 'student',
+      student: {
+        id: data.id,
+        admission_no: data.admission_no,
+        full_name: data.full_name,
+      },
+    });
+  } catch (err) {
+    console.error('Student login exception:', err);
+    return res.status(500).json({ error: 'Unexpected login error.' });
+  }
+});
+
+app.get('/api/portal-records', async (req, res) => {
+  try {
+    const { data, error } = await supabasePublic
+      .from('portal_records')
+      .select('*')
+      .limit(50);
+
+    if (error) {
+      return res.status(400).json({ error: error.message });
+    }
+
+    return res.status(200).json({ records: data || [] });
+  } catch (err) {
+    console.error('Portal records error:', err);
+    return res.status(500).json({ error: 'Failed to load portal records.' });
+  }
+});
+
+app.use((req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 app.listen(PORT, () => {
-  console.log(`TMU Students Portal server running on port ${PORT}`);
+  console.log(`TMU portal server running on port ${PORT}`);
 });
