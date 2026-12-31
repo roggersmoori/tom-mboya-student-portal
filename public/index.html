@@ -41,6 +41,9 @@
     .btn-sm { padding: 6px 10px; font-size: 12px; }
     .btn-block { width: 100%; }
     .auth-error { background: #fee2e2; color: #991b1b; padding: 9px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 14px; display: none; }
+    .auth-switch { margin-top: 14px; text-align: center; font-size: 13px; }
+    .auth-switch a { color: var(--navy); font-weight: 600; text-decoration: none; }
+    .auth-switch a:hover { text-decoration: underline; }
 
     .app { display: none; min-height: 100vh; flex-direction: column; }
     .topbar { height: 54px; background: var(--gold); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; position: sticky; top: 0; z-index: 40; }
@@ -138,11 +141,14 @@
           </div>
           <button type="submit" class="btn btn-gold btn-block">Login to Portal</button>
         </form>
+        <div class="auth-switch">
+          <a href="#admin" onclick="switchToAdminLogin(event)">Switch to Admin Portal →</a>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ADMIN LOGIN (#admin) -->
+  <!-- ADMIN LOGIN (#admin or /admin) -->
   <div id="adminLoginView" class="auth-wrap" style="display:none;">
     <div class="auth-card">
       <div class="auth-header" style="background: var(--navy);">
@@ -162,6 +168,9 @@
           </div>
           <button type="submit" class="btn btn-navy btn-block">Login as Admin</button>
         </form>
+        <div class="auth-switch">
+          <a href="#student" onclick="switchToStudentLogin(event)">← Back to Student Portal</a>
+        </div>
       </div>
     </div>
   </div>
@@ -217,7 +226,9 @@
 
 <script>
   const cfg = window.TMU_CONFIG || {};
-  const db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+  const db = (window.supabase && cfg.supabaseUrl && cfg.supabaseKey)
+    ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey)
+    : null;
 
   let currentUser = null;
   let currentRole = null;
@@ -243,8 +254,37 @@
     setTimeout(() => (t.style.display = 'none'), 3000);
   }
 
+  function showErr(elId, msg) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
   function isAdminRoute() {
-    return window.location.hash === '#admin' || new URLSearchParams(window.location.search).get('portal') === 'admin';
+    return (
+      window.location.pathname === '/admin' ||
+      window.location.hash === '#admin' ||
+      new URLSearchParams(window.location.search).get('portal') === 'admin'
+    );
+  }
+
+  function switchToAdminLogin(e) {
+    if (e) e.preventDefault();
+    if (window.location.pathname !== '/admin') {
+      window.location.hash = '#admin';
+    }
+    initRoute();
+  }
+
+  function switchToStudentLogin(e) {
+    if (e) e.preventDefault();
+    if (window.location.pathname === '/admin') {
+      window.location.href = '/';
+      return;
+    }
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    initRoute();
   }
 
   function initRoute() {
@@ -252,13 +292,19 @@
     document.getElementById('adminLoginView').style.display = 'none';
     document.getElementById('appShell').style.display = 'none';
 
-    const saved = sessionStorage.getItem('tmu_session');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      currentUser = parsed.user;
-      currentRole = parsed.role;
-      renderApp();
-      return;
+    try {
+      const saved = sessionStorage.getItem('tmu_session');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.user && parsed.role) {
+          currentUser = parsed.user;
+          currentRole = parsed.role;
+          renderApp();
+          return;
+        }
+      }
+    } catch (_) {
+      sessionStorage.removeItem('tmu_session');
     }
 
     if (isAdminRoute()) {
@@ -276,48 +322,50 @@
     e.preventDefault();
     const adm = document.getElementById('stuAdmInput').value.trim().toUpperCase();
     const pass = document.getElementById('stuPassInput').value.trim();
-    const err = document.getElementById('stuLoginErr');
-    err.style.display = 'none';
+    document.getElementById('stuLoginErr').style.display = 'none';
 
-    const res = await fetch('/api/student/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ admission_no: adm, password: pass })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      err.textContent = data.error || 'Login failed.';
-      err.style.display = 'block';
-      return;
+    try {
+      const res = await fetch('/api/student/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admission_no: adm, password: pass })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return showErr('stuLoginErr', data.error || `Login failed (${res.status}).`);
+      }
+      currentUser = data.student;
+      currentRole = 'student';
+      sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'student', user: currentUser }));
+      renderApp();
+    } catch (_) {
+      showErr('stuLoginErr', 'Network error contacting the server.');
     }
-    currentUser = data.student;
-    currentRole = 'student';
-    sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'student', user: currentUser }));
-    renderApp();
   });
 
   document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const user = document.getElementById('admUserInput').value.trim();
     const pass = document.getElementById('admPassInput').value.trim();
-    const err = document.getElementById('admLoginErr');
-    err.style.display = 'none';
+    document.getElementById('admLoginErr').style.display = 'none';
 
-    const res = await fetch('/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: user, password: pass })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      err.textContent = data.error || 'Login failed.';
-      err.style.display = 'block';
-      return;
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: user, password: pass })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return showErr('admLoginErr', data.error || `Login failed (${res.status}).`);
+      }
+      currentUser = data.admin;
+      currentRole = 'admin';
+      sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'admin', user: currentUser }));
+      renderApp();
+    } catch (_) {
+      showErr('admLoginErr', 'Network error contacting the server.');
     }
-    currentUser = data.admin;
-    currentRole = 'admin';
-    sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'admin', user: currentUser }));
-    renderApp();
   });
 
   function logout() {
@@ -404,10 +452,12 @@
   }
 
   async function renderStudentDashboard() {
-    const { data: fresh } = await db.from('students').select('*').eq('admission_no', currentUser.admission_no).maybeSingle();
-    if (fresh) {
-      currentUser = fresh;
-      sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'student', user: fresh }));
+    if (db) {
+      const { data: fresh } = await db.from('students').select('*').eq('admission_no', currentUser.admission_no).maybeSingle();
+      if (fresh) {
+        currentUser = fresh;
+        sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'student', user: fresh }));
+      }
     }
     const billed = Number(currentUser.total_billed || 0);
     const paid = Number(currentUser.total_paid || 0);
@@ -465,18 +515,30 @@
   }
 
   async function uploadStudentPhoto(input) {
+    if (!db) return showToast('Database client not configured.');
     const file = input.files[0];
     if (!file) return;
     const ext = file.name.split('.').pop();
-    const path = `${currentUser.admission_no.replace(/[^a-zA-Z0-9]/g, '_')}_${Date.now()}.${ext}`;
-    const { error } = await db.storage.from('student-photos').upload(path, file, { upsert: true });
+    const filePath = `${currentUser.admission_no.replace(/[^a-zA-Z0-9]/g, '_')}_${Date.now()}.${ext}`;
+    const { error } = await db.storage.from('student-photos').upload(filePath, file, { upsert: true });
     if (error) return showToast('Upload failed: ' + error.message);
-    const { data: pub } = db.storage.from('student-photos').getPublicUrl(path);
+    const { data: pub } = db.storage.from('student-photos').getPublicUrl(filePath);
     await db.from('students').update({ photo_url: pub.publicUrl }).eq('admission_no', currentUser.admission_no);
     currentUser.photo_url = pub.publicUrl;
     sessionStorage.setItem('tmu_session', JSON.stringify({ role: 'student', user: currentUser }));
     renderStudentDashboard();
     showToast('Photo updated!');
+  }
+
+  function openModal(title, bodyHtml, footHtml) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHtml;
+    document.getElementById('modalFoot').innerHTML = footHtml || '';
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modalBg').classList.remove('open');
   }
 
   function openEditOwnProfile() {
@@ -491,6 +553,7 @@
   }
 
   async function saveOwnProfile() {
+    if (!db) return showToast('Database client not configured.');
     const updates = {
       phone: document.getElementById('epPhone').value.trim(),
       email: document.getElementById('epEmail').value.trim(),
@@ -514,6 +577,10 @@
   async function handleStudentSection(section, sub) {
     document.getElementById('pageTitle').textContent = sub;
     document.getElementById('breadcrumb').textContent = `Dashboard / ${section} / ${sub}`;
+    if (!db) {
+      document.getElementById('mainContent').innerHTML = `<div class="card"><div class="card-body">Database client not configured.</div></div>`;
+      return;
+    }
     if (section === 'Downloads') {
       const { data: docs } = await db.from('portal_documents').select('*').order('created_at', { ascending: true });
       const rows = (docs || []).map((d, i) => `<tr><td>${i + 1}.</td><td>${d.file_name}</td><td style="text-align:right;"><a class="btn btn-gold btn-sm" href="${d.file_url}" target="_blank">Download</a></td></tr>`).join('');
@@ -530,6 +597,7 @@
   }
 
   async function changeStudentPassword() {
+    if (!db) return showToast('Database client not configured.');
     const np = document.getElementById('newStuPass').value.trim();
     if (!np) return showToast('Enter a password');
     await db.from('students').update({ password_hash: np }).eq('admission_no', currentUser.admission_no);
@@ -542,8 +610,17 @@
     document.getElementById('pageTitle').textContent = 'Admin Management Console';
     document.getElementById('breadcrumb').textContent = 'Admin / ' + tab;
 
+    if (!db) {
+      content.innerHTML = `<div class="card"><div class="card-body">Database client not configured (check /config.js).</div></div>`;
+      return;
+    }
+
     if (tab === 'students') {
-      const { data: students } = await db.from('students').select('*').order('created_at', { ascending: false });
+      const { data: students, error } = await db.from('students').select('*').order('created_at', { ascending: false });
+      if (error) {
+        content.innerHTML = `<div class="card"><div class="card-body" style="color:#991b1b;">Error loading students (check RLS policies): ${error.message}</div></div>`;
+        return;
+      }
       const rows = (students || []).map(s => `
         <tr>
           <td><strong>${s.admission_no}</strong></td><td>${s.full_name}</td><td>${s.stage || ''}</td>
@@ -562,123 +639,12 @@
         <div class="card"><div class="card-head">Documents</div><div class="card-body" style="padding:0;"><table class="info-table"><thead><tr><th>Name</th><th>Link</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
     } else if (tab === 'records') {
       const { data: recs } = await db.from('portal_records').select('*').order('created_at', { ascending: false });
-      const rows = (recs || []).map(r => `<tr><td>${r.student_admission_no}</td><td>${r.section} / ${r.sub_section}</td><td>${r.title}</td><td>${r.status}</td><td><button class="btn btn-red btn-sm" onclick="deleteRecord('${r.id}')">Delete</button></td></tr>`).join('');
-      content.innerHTML = `
-        <div class="card"><div class="card-head">Add Portal Record</div><div class="card-body"><div class="grid-2"><div class="form-group"><label>Admission No</label><input id="recAdm" style="text-transform:uppercase;" /></div><div class="form-group"><label>Section</label><select id="recSec"><option>Financials</option><option>Academics</option><option>Accommodation</option><option>Resit Exams</option><option>Help Desk</option><option>Student Requests</option><option>Lecturers Evaluation</option></select></div><div class="form-group"><label>Sub-section</label><input id="recSub" /></div><div class="form-group"><label>Status</label><input id="recStatus" value="Active" /></div></div><div class="form-group"><label>Title</label><input id="recTitle" /></div><button class="btn btn-gold" onclick="addRecord()">Add Record</button></div></div>
-        <div class="card"><div class="card-head">Records</div><div class="card-body" style="padding:0;"><table class="info-table"><thead><tr><th>Admission No</th><th>Section</th><th>Title</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-    } else if (tab === 'settings') {
-      content.innerHTML = `<div class="card" style="max-width:480px;"><div class="card-head">Update Admin Credentials</div><div class="card-body"><div class="form-group"><label>Username</label><input id="admNewUser" value="${currentUser.username}" /></div><div class="form-group"><label>New Password</label><input type="password" id="admNewPass" /></div><button class="btn btn-navy" onclick="saveAdminCreds()">Update Admin Login</button></div></div>`;
+      const rows = (recs || []).map(r => `<tr><td>${r.student_admission_no || ''}</td><td>${r.section || ''}</td><td>${r.sub_section || ''}</td><td>${r.title || ''}</td><td>${r.status || ''}</td></tr>`).join('');
+      content.innerHTML = `<div class="card"><div class="card-head">Portal Records</div><div class="card-body" style="padding:0;"><table class="info-table"><thead><tr><th>Admission No</th><th>Section</th><th>Category</th><th>Title</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    } else {
+      content.innerHTML = `<div class="card" style="max-width:460px;"><div class="card-head">Admin Settings</div><div class="card-body">Signed in as <strong>${currentUser.username}</strong>.</div></div>`;
     }
   }
-
-  function openStudentModal(s) {
-    const isEdit = !!s;
-    openModal(isEdit ? 'Edit Student' : 'Register Student', `
-      <div class="grid-2">
-        <div class="form-group"><label>Admission No</label><input id="mAdm" value="${s?.admission_no || ''}" ${isEdit ? 'readonly' : ''} style="text-transform:uppercase;" /></div>
-        <div class="form-group"><label>Password</label><input id="mPass" value="${s?.password_hash || 'password123'}" /></div>
-        <div class="form-group"><label>Full Name</label><input id="mName" value="${s?.full_name || ''}" /></div>
-        <div class="form-group"><label>ID/Passport</label><input id="mId" value="${s?.id_passport || ''}" /></div>
-        <div class="form-group"><label>Gender</label><input id="mGender" value="${s?.gender || 'Male'}" /></div>
-        <div class="form-group"><label>DOB</label><input id="mDob" value="${s?.dob || ''}" /></div>
-        <div class="form-group"><label>Phone</label><input id="mPhone" value="${s?.phone || ''}" /></div>
-        <div class="form-group"><label>Email</label><input id="mEmail" value="${s?.email || ''}" /></div>
-        <div class="form-group"><label>Postal</label><input id="mPostal" value="${s?.postal_address || ''}" /></div>
-        <div class="form-group"><label>Stage</label><input id="mStage" value="${s?.stage || 'Y1S1'}" /></div>
-        <div class="form-group"><label>Total Billed</label><input type="number" step="0.01" id="mBilled" value="${s?.total_billed || 0}" /></div>
-        <div class="form-group"><label>Total Paid</label><input type="number" step="0.01" id="mPaid" value="${s?.total_paid || 0}" /></div>
-      </div>
-      <div class="form-group"><label>Programme</label><input id="mProg" value="${s?.programme || 'BED-1 - BACHELOR OF EDUCATION (ARTS, WITH I.T.)'}" /></div>
-    `, `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="saveStudent(${isEdit})">Save</button>`);
-  }
-
-  async function saveStudent(isEdit) {
-    const payload = {
-      admission_no: document.getElementById('mAdm').value.trim().toUpperCase(),
-      password_hash: document.getElementById('mPass').value.trim(),
-      full_name: document.getElementById('mName').value.trim().toUpperCase(),
-      id_passport: document.getElementById('mId').value.trim(),
-      gender: document.getElementById('mGender').value.trim(),
-      dob: document.getElementById('mDob').value.trim(),
-      phone: document.getElementById('mPhone').value.trim(),
-      email: document.getElementById('mEmail').value.trim(),
-      postal_address: document.getElementById('mPostal').value.trim(),
-      stage: document.getElementById('mStage').value.trim(),
-      total_billed: Number(document.getElementById('mBilled').value || 0),
-      total_paid: Number(document.getElementById('mPaid').value || 0),
-      programme: document.getElementById('mProg').value.trim()
-    };
-    const res = isEdit
-      ? await db.from('students').update(payload).eq('admission_no', payload.admission_no)
-      : await db.from('students').insert(payload);
-    if (res.error) return showToast('Error: ' + res.error.message);
-    closeModal();
-    renderAdminPanel('students');
-    showToast('Saved!');
-  }
-
-  async function deleteStudent(adm) {
-    if (!confirm('Delete ' + adm + '?')) return;
-    await db.from('students').delete().eq('admission_no', adm);
-    renderAdminPanel('students');
-  }
-
-  async function addDocument() {
-    const name = document.getElementById('docName').value.trim();
-    const file = document.getElementById('docFile').files[0];
-    let url = document.getElementById('docUrl').value.trim() || '#';
-    if (!name) return showToast('Enter file name');
-    if (file) {
-      const path = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const { error } = await db.storage.from('portal-documents').upload(path, file);
-      if (error) return showToast('Upload error: ' + error.message);
-      url = db.storage.from('portal-documents').getPublicUrl(path).data.publicUrl;
-    }
-    await db.from('portal_documents').insert({ file_name: name, file_url: url });
-    renderAdminPanel('documents');
-    showToast('Document saved!');
-  }
-
-  async function deleteDoc(id) {
-    await db.from('portal_documents').delete().eq('id', id);
-    renderAdminPanel('documents');
-  }
-
-  async function addRecord() {
-    const payload = {
-      student_admission_no: document.getElementById('recAdm').value.trim().toUpperCase(),
-      section: document.getElementById('recSec').value,
-      sub_section: document.getElementById('recSub').value.trim(),
-      title: document.getElementById('recTitle').value.trim(),
-      status: document.getElementById('recStatus').value.trim()
-    };
-    const { error } = await db.from('portal_records').insert(payload);
-    if (error) return showToast('Error: ' + error.message);
-    renderAdminPanel('records');
-    showToast('Record added!');
-  }
-
-  async function deleteRecord(id) {
-    await db.from('portal_records').delete().eq('id', id);
-    renderAdminPanel('records');
-  }
-
-  async function saveAdminCreds() {
-    const u = document.getElementById('admNewUser').value.trim();
-    const p = document.getElementById('admNewPass').value.trim();
-    if (!u || !p) return showToast('Enter username and password');
-    await db.from('admins').update({ username: u, password_hash: p }).eq('id', currentUser.id);
-    currentUser.username = u;
-    showToast('Admin login updated!');
-  }
-
-  function openModal(title, body, foot) {
-    document.getElementById('modalTitle').textContent = title;
-    document.getElementById('modalBody').innerHTML = body;
-    document.getElementById('modalFoot').innerHTML = foot;
-    document.getElementById('modalBg').classList.add('open');
-  }
-  function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
 
   initRoute();
 </script>
